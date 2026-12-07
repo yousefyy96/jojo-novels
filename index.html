@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مكتبه الروايات</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<!-- <القسم الأول : الصفحه الرئيسيه التي تعرض قائمه الروايات -->
+ <div id="home-view">
+   <h1>Jojo novels</h1>
+   <!-- <هذا الصندوق فارغ سيملئه الجافا سكربت بالروايات-->
+    <div class="novels-grid" id="novel-list"></div>
+ </div>
+
+<!--القسم الثاني: صفحه القراءه المخفيه في البدايه و تظهر عند اختيار الروايه-->
+<div id="reader-view">
+   <button class="back-btn" onclick="goBack()">العوده للمكتبه</button>
+    
+   <div class="reader-header">
+
+<img id="reader-cover" class="reader-cover" src="" alt="غلاف الرواية">
+   </div>
+
+    <h2 id="novel-title"></h2>
+    <p id="novel-author" class="author-name"></p>
+    <hr>
+    <p id="novel-content"></p>
+</div>
+
+<script src="scripts.js"></script>
+
+</body>
+</html>
