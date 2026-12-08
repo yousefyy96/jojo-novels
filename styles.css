@@ -236,6 +236,57 @@ body {
   border-color: var(--primary);
 }
 
+/* مولد صور الذكاء الاصطناعي */
+.ai-cover-box {
+  background: #f8fafc;
+  border: 1px dashed #94a3b8;
+  border-radius: 14px;
+  padding: 16px;
+  margin-top: 12px;
+}
+
+.ai-cover-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.ai-cover-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ai-cover-row input {
+  flex: 1 1 240px;
+}
+
+.ai-cover-preview-wrap {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.ai-cover-preview {
+  width: 84px;
+  height: 118px;
+  object-fit: cover;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+}
+
+.ai-cover-preview-info {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 /* قسم الفيديو الترويجي */
 .promo-stage {
   background: linear-gradient(135deg, #0f172a, #312e81);
@@ -492,8 +543,10 @@ button {
   color: #e11d48;
 }
 
-.like-btn:hover {
-  background: #fecdd3;
+.like-btn:hover,
+.like-btn.liked {
+  background: #e11d48;
+  color: #ffffff;
 }
 
 .reader-toolbar {
@@ -613,10 +666,26 @@ button {
 }
 
 .comment-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
   padding: 11px 14px;
   background: rgba(148, 163, 184, 0.13);
   border-radius: 10px;
   margin-bottom: 8px;
+}
+
+.comment-delete-btn {
+  background: transparent;
+  color: var(--danger);
+  padding: 4px 8px;
+  font-size: 0.82rem;
+  border-radius: 8px;
+}
+
+.comment-delete-btn:hover {
+  background: #fee2e2;
 }
 
 .modal-overlay {

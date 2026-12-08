@@ -864,17 +864,71 @@ const baseNovels = [
 
 const SAVED_KEY = "jojo_novels_saved_v1";
 const LIKED_KEY = "jojo_novels_liked_v1";
-const DEFAULT_COVERS = [
-  "images/cover1.png",
-  "images/cover2.png",
-  "images/cover3.png",
-  "images/cover4.png",
-  "images/cover5.png",
-  "images/cover6.png",
-  "images/cover7.png"
-];
 
-// قائمة فحص الكلمات الخارجة وتنظيف/منع النشر
+// توليد صورة غلاف فنية متناسقة من العنوان/الوصف أو عبر مولد صور AI
+function buildAiCoverUrl(customPrompt, title, content) {
+  const cleanCustom = String(customPrompt || "").trim();
+  const excerpt = String(content || "").trim().slice(0, 120);
+  const seed = Math.abs(
+    Array.from(`${cleanCustom}|${title}|${excerpt}`).reduce(
+      (acc, ch) => (acc * 31 + ch.charCodeAt(0)) % 1000000007,
+      7
+    )
+  );
+
+  const subject = cleanCustom
+    ? `${cleanCustom}, book cover illustration, no text, no letters, high detail`
+    : `literary novel cover art inspired by "${title}" and "${excerpt}", atmospheric storytelling illustration, no text, no letters`;
+
+  return `https://image.pollinations.ai/prompt/${encodeURIComponent(subject)}?width=600&height=840&seed=${seed}&nologo=true`;
+}
+
+// غلاف فني مرسوم محلياً (Canvas Data URL) لو الكاتب لم يدخل رابطاً ولم يولّد صورة خارجية
+function generateLocalArtCover(title = "رواية") {
+  const canvas = document.createElement("canvas");
+  canvas.width = 600;
+  canvas.height = 840;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return "images/cover1.png";
+
+  const palettes = [
+    ["#1e1b4b", "#4f46e5", "#f59e0b"],
+    ["#0f172a", "#0284c7", "#38bdf8"],
+    ["#27172b", "#9d174d", "#fda4af"],
+    ["#132a13", "#2d6a4f", "#b7e4c7"]
+  ];
+  const hash = Array.from(title).reduce((s, c) => s + c.charCodeAt(0), 0);
+  const [c1, c2, accent] = palettes[hash % palettes.length];
+
+  const grad = ctx.createLinearGradient(0, 0, 600, 840);
+  grad.addColorStop(0, c1);
+  grad.addColorStop(1, c2);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 600, 840);
+
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 3;
+  ctx.globalAlpha = 0.35;
+  ctx.strokeRect(32, 32, 536, 776);
+
+  ctx.beginPath();
+  ctx.arc(300, 310, 115, 0, Math.PI * 2);
+  ctx.fillStyle = accent;
+  ctx.fill();
+
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = "#ffffff";
+  ctx.textAlign = "center";
+  ctx.font = "bold 36px Cairo, sans-serif";
+  ctx.fillText("Jojo Novels", 300, 120);
+
+  ctx.font = "bold 34px Cairo, sans-serif";
+  const shortTitle = title.slice(0, 28) || "قصة جديدة";
+  ctx.fillText(shortTitle, 300, 520);
+
+  return canvas.toDataURL("image/png");
+}
+
 const BLOCKED_WORDS = [
   "شرموط", "قحب", "خول", "عرص", "متناك", "منيك", "كس", "طيز", "زب",
   "ابن الكلب", "ابن الوسخه", "يلعن", "fuck", "shit", "bitch", "asshole", "dick"
@@ -886,10 +940,7 @@ function containsProfanity(text) {
     .replace(/[\u064B-\u065F\u0670]/g, "")
     .replace(/[^\u0600-\u06FFa-z0-9\s]/g, " ");
 
-  return BLOCKED_WORDS.some((word) => {
-    const cleanWord = word.toLowerCase();
-    return normalized.includes(cleanWord);
-  });
+  return BLOCKED_WORDS.some((word) => normalized.includes(word.toLowerCase()));
 }
 
 let allNovels = [...baseNovels];
@@ -952,6 +1003,46 @@ window.addEventListener("scroll", () => {
   bar.style.width = `${pct}%`;
 });
 
+// معاينة وتوليد غلاف AI
+function setCoverPreview(url, statusMsg = "") {
+  const coverInput = document.getElementById("post-cover");
+  const wrap = document.getElementById("ai-cover-preview-wrap");
+  const img = document.getElementById("ai-cover-preview");
+  const status = document.getElementById("ai-cover-status");
+
+  if (coverInput) coverInput.value = url;
+  if (img) img.src = url;
+  if (status) status.textContent = statusMsg;
+  if (wrap) wrap.style.display = url ? "flex" : "none";
+}
+
+document.getElementById("generate-ai-cover-btn")?.addEventListener("click", () => {
+  const customPrompt = document.getElementById("ai-cover-prompt")?.value.trim() || "";
+  const title = document.getElementById("post-title")?.value.trim() || "رواية جديدة";
+  const content = document.getElementById("post-content")?.value.trim() || "";
+
+  if (!customPrompt && !title) {
+    showToast("اكتب وصف الغلاف أو عنوان الرواية أولاً");
+    return;
+  }
+
+  const aiUrl = buildAiCoverUrl(customPrompt, title, content);
+  setCoverPreview(aiUrl, "تم توليد غلاف حسب رغبتك بالذكاء الاصطناعي");
+  showToast("تم توليد الغلاف بالذكاء الاصطناعي!");
+});
+
+document.getElementById("auto-ai-cover-btn")?.addEventListener("click", () => {
+  const title = document.getElementById("post-title")?.value.trim() || "قصة جديدة";
+  const content = document.getElementById("post-content")?.value.trim() || "";
+  const aiUrl = buildAiCoverUrl("", title, content);
+  setCoverPreview(aiUrl, "تم توليد غلاف تلقائي من عنوان وأحداث القصة");
+  showToast("تم توليد غلاف تلقائي من القصة");
+});
+
+document.getElementById("clear-ai-cover-btn")?.addEventListener("click", () => {
+  setCoverPreview("", "");
+});
+
 // مشاهد العرض الترويجي التفاعلي
 const promoScenes = [
   {
@@ -960,7 +1051,7 @@ const promoScenes = [
   },
   {
     title: "اخترع واكتب روايتك بدون تعقيد",
-    desc: "اعمل حساب سريع، اكتب فصلك الجديد (والغلاف اختياري تماماً)، وانشره في المكتبة بضغطة واحدة."
+    desc: "اعمل حساب سريع، اكتب فصلك الجديد، ولّد غلاف بالذكاء الاصطناعي حسب رغبتك أو تلقائياً."
   },
   {
     title: "بيئة آمنة ومراقبة تلقائية للكلام الخارج",
@@ -1137,7 +1228,7 @@ onAuthStateChanged(auth, (user) => {
   }
 });
 
-// نشر رواية أو منشور جديد (الغلاف اختياري + فحص كلام خارج)
+// نشر رواية أو منشور جديد
 document.getElementById("publish-post-btn")?.addEventListener("click", async () => {
   const user = auth.currentUser;
   const publishMessage = document.getElementById("publish-message");
@@ -1148,6 +1239,7 @@ document.getElementById("publish-post-btn")?.addEventListener("click", async () 
 
   const title = document.getElementById("post-title").value.trim();
   const coverInput = document.getElementById("post-cover").value.trim();
+  const customPrompt = document.getElementById("ai-cover-prompt")?.value.trim() || "";
   const content = document.getElementById("post-content").value.trim();
 
   if (!title || !content) {
@@ -1155,13 +1247,13 @@ document.getElementById("publish-post-btn")?.addEventListener("click", async () 
     return;
   }
 
-  if (containsProfanity(title) || containsProfanity(content)) {
+  if (containsProfanity(title) || containsProfanity(content) || containsProfanity(customPrompt)) {
     publishMessage.textContent = "تم رصد كلام خارج! لن يتم نشر المحتوى حتى يتم حذفه وتعديله.";
     showToast("تم منع النشر بسبب وجود كلام خارج");
     return;
   }
 
-  const fallbackCover = DEFAULT_COVERS[allNovels.length % DEFAULT_COVERS.length];
+  const finalCover = coverInput || generateLocalArtCover(title);
 
   publishMessage.textContent = "جاري النشر...";
   try {
@@ -1169,7 +1261,7 @@ document.getElementById("publish-post-btn")?.addEventListener("click", async () 
       title,
       author: user.displayName || user.email,
       authorUid: user.uid,
-      cover: coverInput || fallbackCover,
+      cover: finalCover,
       content,
       likes: 0,
       createdAt: Date.now()
@@ -1177,6 +1269,10 @@ document.getElementById("publish-post-btn")?.addEventListener("click", async () 
 
     document.getElementById("post-title").value = "";
     document.getElementById("post-cover").value = "";
+    if (document.getElementById("ai-cover-prompt")) {
+      document.getElementById("ai-cover-prompt").value = "";
+    }
+    setCoverPreview("", "");
     document.getElementById("post-content").value = "";
     document.getElementById("word-count-hint").textContent = "0 كلمة";
     publishMessage.textContent = "";
@@ -1259,7 +1355,7 @@ function renderNovels(list, container, { allowDelete = false } = {}) {
     img.src = novel.cover || "images/cover1.png";
     img.alt = novel.title;
     img.onerror = () => {
-      img.src = "images/cover1.png";
+      img.src = generateLocalArtCover(novel.title);
     };
 
     const body = document.createElement("div");
@@ -1328,6 +1424,14 @@ function updateBookmarkUI(novelId) {
   btn.textContent = isSaved ? "✓ محفوظ" : "🔖 حفظ";
 }
 
+function updateLikeUI(novelId, likesCount) {
+  const btn = document.getElementById("like-btn");
+  const countSpan = document.getElementById("likes-count");
+  const isLiked = likedIds.has(String(novelId));
+  if (btn) btn.classList.toggle("liked", isLiked);
+  if (countSpan) countSpan.textContent = Math.max(0, likesCount || 0);
+}
+
 document.getElementById("bookmark-btn")?.addEventListener("click", () => {
   if (!activeNovel) return;
   const key = String(activeNovel.id);
@@ -1359,10 +1463,10 @@ async function openNovel(novel) {
   const readerCover = document.getElementById("reader-cover");
   readerCover.src = novel.cover || "images/cover1.png";
   readerCover.onerror = () => {
-    readerCover.src = "images/cover1.png";
+    readerCover.src = generateLocalArtCover(novel.title);
   };
 
-  document.getElementById("likes-count").textContent = novel.likes || 0;
+  updateLikeUI(novel.id, novel.likes || 0);
   updateBookmarkUI(novel.id);
   await loadComments(novel.id);
 }
@@ -1376,22 +1480,28 @@ window.toggleDarkReader = function toggleDarkReader() {
   document.getElementById("reader-paper").classList.toggle("dark-mode");
 };
 
+// تبديل اللايك: إضافة أو إزالة براحتك
 document.getElementById("like-btn")?.addEventListener("click", async () => {
   if (!activeNovel) return;
   const key = String(activeNovel.id);
-  if (likedIds.has(key)) {
-    showToast("لقد سجلت إعجابك بهذا الفصل بالفعل");
-    return;
+  const alreadyLiked = likedIds.has(key);
+  const delta = alreadyLiked ? -1 : 1;
+
+  if (alreadyLiked) {
+    likedIds.delete(key);
+    showToast("تم إزالة الإعجاب");
+  } else {
+    likedIds.add(key);
+    showToast("تم إضافة إعجابك");
   }
 
-  likedIds.add(key);
   localStorage.setItem(LIKED_KEY, JSON.stringify([...likedIds]));
-  activeNovel.likes = (activeNovel.likes || 0) + 1;
-  document.getElementById("likes-count").textContent = activeNovel.likes;
+  activeNovel.likes = Math.max(0, (activeNovel.likes || 0) + delta);
+  updateLikeUI(key, activeNovel.likes);
 
   if (activeNovel.isCloud) {
     try {
-      await updateDoc(doc(db, "novels", activeNovel.id), { likes: increment(1) });
+      await updateDoc(doc(db, "novels", activeNovel.id), { likes: increment(delta) });
     } catch (_) {}
   }
 });
@@ -1428,18 +1538,42 @@ async function loadComments(novelId) {
     }
 
     const items = snap.docs
-      .map((d) => d.data())
+      .map((d) => ({ id: d.id, ...d.data() }))
       .filter((c) => !containsProfanity(c.text))
       .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+
+    if (!items.length) {
+      listDiv.innerHTML = "<p class='muted-text'>لا توجد تعليقات بعد. كن أول من يعلق!</p>";
+      return;
+    }
 
     items.forEach((c) => {
       const item = document.createElement("div");
       item.className = "comment-item";
+
+      const textWrap = document.createElement("div");
       const strong = document.createElement("strong");
       strong.textContent = (c.author || "قارئ") + ": ";
       const span = document.createElement("span");
       span.textContent = c.text;
-      item.append(strong, span);
+      textWrap.append(strong, span);
+
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "comment-delete-btn";
+      delBtn.textContent = "🗑️ حذف";
+      delBtn.title = "حذف التعليق";
+      delBtn.onclick = async () => {
+        try {
+          await deleteDoc(doc(db, "comments", c.id));
+          showToast("تم حذف التعليق");
+          await loadComments(novelId);
+        } catch (err) {
+          showToast("تعذر حذف التعليق");
+        }
+      };
+
+      item.append(textWrap, delBtn);
       listDiv.appendChild(item);
     });
   } catch (_) {}

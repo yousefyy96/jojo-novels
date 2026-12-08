@@ -138,13 +138,32 @@
   <section id="write-view" class="container" style="display: none;">
     <div class="card-panel">
       <h2>✍️ اخترع وانشر رواية أو فصل جديد</h2>
-      <p class="muted-text">النشر سريع وسهل: اكتب العنوان والنص، والغلاف اختياري، ويتم فحص النص تلقائياً لمنع أي كلام خارج.</p>
+      <p class="muted-text">اكتب العنوان والنص، والغلاف اختياري — تقدر تولّد غلاف بالذكاء الاصطناعي حسب رغبتك أو تلقائياً من أحداث القصة.</p>
 
       <label for="post-title">عنوان الرواية أو الفصل</label>
       <input type="text" id="post-title" placeholder="مثال: الفصل الأول - ظل المدينة">
 
-      <label for="post-cover">رابط صورة الغلاف (اختياري)</label>
-      <input type="text" id="post-cover" placeholder="اختياري — لو سيبته فاضي هيتم اختيار غلاف مناسب تلقائياً">
+      <label for="post-cover">رابط صورة الغلاف أو صورة مولّدة (اختياري)</label>
+      <input type="text" id="post-cover" placeholder="اختياري — أو اضغط توليد غلاف بالذكاء الاصطناعي بالأسفل">
+
+      <div class="ai-cover-box">
+        <div class="ai-cover-header">
+          <strong>🎨 مولد أغلفة بالذكاء الاصطناعي</strong>
+          <span class="muted-text">اكتب وصف الصورة اللي تحبها أو اتركه فاضي للتوليد من القصة</span>
+        </div>
+        <div class="ai-cover-row">
+          <input type="text" id="ai-cover-prompt" placeholder="مثال: فتاة تقف تحت المطر ليلاً أمام مكتبة قديمة، إضاءة دافئة...">
+          <button type="button" id="generate-ai-cover-btn" class="secondary-btn">✨ توليد غلاف AI</button>
+          <button type="button" id="auto-ai-cover-btn" class="ghost-btn">🤖 تلقائي من القصة</button>
+        </div>
+        <div id="ai-cover-preview-wrap" class="ai-cover-preview-wrap" style="display: none;">
+          <img id="ai-cover-preview" class="ai-cover-preview" src="" alt="معاينة الغلاف">
+          <div class="ai-cover-preview-info">
+            <p id="ai-cover-status" class="muted-text"></p>
+            <button type="button" id="clear-ai-cover-btn" class="delete-btn">إزالة الغلاف</button>
+          </div>
+        </div>
+      </div>
 
       <label for="post-content">نص الرواية أو المنشور</label>
       <textarea id="post-content" rows="12" placeholder="ابدأ بكتابة قصتك أو فصلك الجديد هنا..."></textarea>
@@ -220,22 +239,4 @@
     <div class="modal-card">
       <button type="button" class="close-modal" id="close-auth-modal" aria-label="إغلاق">✕</button>
       <h2>مرحباً بك في Jojo Novels</h2>
-      <p class="muted-text">أنشئ حساباً جديداً بسهولة أو سجّل دخولك لبدء النشر</p>
-
-      <input type="text" id="author-name" placeholder="اسم الكاتب / القارئ (للحساب الجديد)">
-      <input type="email" id="auth-email" placeholder="البريد الإلكتروني">
-      <input type="password" id="auth-password" placeholder="كلمة المرور (6 أحرف فأكثر)">
-
-      <div class="modal-actions">
-        <button type="button" id="signup-btn" class="primary-btn">إنشاء حساب جديد</button>
-        <button type="button" id="login-btn" class="secondary-btn">تسجيل دخول</button>
-      </div>
-      <p id="auth-message" class="status-msg error-text"></p>
-    </div>
-  </div>
-
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
-
-  <script type="module" src="scripts.js"></script>
-</body>
-</html>
+      <p class="muted-text
