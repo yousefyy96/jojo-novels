@@ -1579,17 +1579,6 @@ async function loadComments(novelId) {
   } catch (_) {}
 }
 
-document.getElementById("add-comment-btn")?.addEventListener("click", async () => {
-  if (!activeNovel) return;
-  const input = document.getElementById("comment-text");
-  const text = input.value.trim();
-  if (!text) return;
-
-  if (containsProfanity(text)) {
-    input.value = "";
-    showToast("تم حذف التعليق لاحتوائه على كلام خارج");
-    return;
-  }
 
   const commenterName = auth.currentUser?.displayName || auth.currentUser?.email || "زائر";
   try {
