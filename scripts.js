@@ -920,11 +920,11 @@ document.getElementById("logout-btn")?.addEventListener("click", async () => {
 onAuthStateChanged(auth, (user) => {
   if (user) {
     authBox.style.display = "none";
-    userBox.style.display = "inline-flex";
+    userBox.style.display = "flex";
     createPostBox.style.display = "block";
     currentUserLabel.textContent = "مرحباً، " + (user.displayName || user.email);
   } else {
-    authBox.style.display = "inline-flex";
+    authBox.style.display = "flex";
     userBox.style.display = "none";
     createPostBox.style.display = "none";
     currentUserLabel.textContent = "";

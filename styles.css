@@ -1,150 +1,271 @@
-body{
-    font-family: 'Segoe UI', Tahoma, sans-serif;
-    background-color: rgba(226, 215, 225, 0.753);
-    margin: 0;
-    padding: 20px;
-    color: #333;
-}
-
-
-h1{
-    text-align: center;
-    color: black;
-    font-style: italic;
-}
-
-/*ترتيب بطاقات الروايات بجانب بعضها*/
-.novels-grid{
-    display: flex;
-    gap: 20px;
-    justify-content: center;
-    flex-wrap: wrap;
-    margin-top: 30px;
-}
-
-.novel-card{
-    background: white;
-    width: 220px;
-    padding: 15px;
-    border-radius: 10px;
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 1);
-    cursor: pointer;
-    transition:transform 0.2s;
-    text-align: center;
-}
-
-/*حركه بسيطه بمرور الماوس علي الكرت*/
-.novel-card:hover {
-    transform: translateY(-5px);
-}
-
- /*شكل غلاف الروايه */
- .novel-cover {
-    width: 100%;
-    height: 250px;
-    object-fit: cover;
-    border-radius: 5px;
- }
-
-
-
- /* تنسيق صفحه القراءه*/
-
- #reader-view {
-    display: none;
-    max-width: 700px;
-    margin: 20px auto;
-    background: wheat;
-    padding: 30px;
-    border-radius: 10px;
-    box-sizing: border-box;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 1);
-    line-height: 1.8;
-    font-size: 18px;
- }
-
- .reader-header{
-    display: flex;
-    gap: 20px;
-    align-items: center;
-    margin-bottom: 20px;
-
- }
-
- .reader-cover{
-    width: 130px;
-    height: 180px;
-    object-fit: cover;
-    border-radius: 8px;
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 15);
- }
-
- .author-name{
-    color: gray;
- }
-
-
- /*شكل زرار العوده*/
-
- .back-btn {
-    background-color: #e74c3c;
-    color: white;
-    border: none;
-    padding: 10px 20px;
-    border-radius: 5px;
-    cursor: pointer;
-    font-size: 16px;
-    margin-bottom: 20px;
- }
-
-/* ضبط الموقع للموبايل والتابلت */
 * {
-    box-sizing: border-box;
+  box-sizing: border-box;
 }
 
 html {
-    width: 100%;
-    overflow-x: hidden;
+  width: 100%;
+  overflow-x: hidden;
 }
 
 body {
-    width: 100%;
-    max-width: 100%;
-    margin: 0;
-    padding: 15px;
+  font-family: 'Segoe UI', Tahoma, sans-serif;
+  background-color: #f4efe6;
+  color: #1f2937;
+  margin: 0;
+  padding: 20px 15px;
+  width: 100%;
 }
 
-/* بطاقات الروايات */
-.novels-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-    gap: 15px;
-    width: 100%;
-}
-
-/* بطاقة الرواية */
-.novel-card {
-    width: 100%;
-    min-width: 0;
-}
-
-/* غلاف الرواية */
-.novel-cover {
-    width: 100%;
-    height: 220px;
-    object-fit: cover;
-}
-
-/* صفحة القراءة */
+.top-bar,
+.publish-box,
+#home-view,
 #reader-view {
-    width: 100%;
-    max-width: 700px;
-    margin: 15px auto;
-    padding: 20px;
-    overflow-wrap: anywhere;
+  max-width: 1050px;
+  margin: 0 auto 22px;
 }
 
-/* غلاف صفحة القراءة */
+.top-bar,
+.publish-box {
+  background: #ffffff;
+  padding: 20px;
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.07);
+}
+
+.brand-row {
+  text-align: center;
+  margin-bottom: 16px;
+}
+
+h1 {
+  margin: 0 0 6px;
+  font-size: 2rem;
+  color: #111827;
+}
+
+.subtitle {
+  margin: 0;
+  color: #6b7280;
+  font-size: 0.95rem;
+}
+
+.auth-box,
+.user-box,
+.comment-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+}
+
+input,
+textarea {
+  padding: 11px 14px;
+  border: 1px solid #d1d5db;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 15px;
+  background: #f9fafb;
+  color: #111827;
+}
+
+input:focus,
+textarea:focus {
+  outline: 2px solid #2563eb;
+  border-color: #2563eb;
+  background: #ffffff;
+}
+
+.publish-box h2 {
+  margin: 0 0 12px;
+  font-size: 1.2rem;
+}
+
+.publish-box input,
+.publish-box textarea {
+  width: 100%;
+  margin-bottom: 12px;
+}
+
+.comment-form input {
+  flex: 1;
+  min-width: 200px;
+}
+
+button {
+  background-color: #2563eb;
+  color: #ffffff;
+  border: none;
+  padding: 11px 18px;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s, transform 0.15s;
+}
+
+button:hover {
+  background-color: #1d4ed8;
+  transform: translateY(-1px);
+}
+
+.secondary-btn {
+  background-color: #4b5563;
+}
+
+.secondary-btn:hover {
+  background-color: #374151;
+}
+
+.danger-btn,
+.back-btn {
+  background-color: #dc2626;
+}
+
+.danger-btn:hover,
+.back-btn:hover {
+  background-color: #b91c1c;
+}
+
+.like-btn {
+  background-color: #e11d48;
+}
+
+.like-btn:hover {
+  background-color: #be123c;
+}
+
+.status-msg {
+  margin: 10px 0 0;
+  text-align: center;
+  font-size: 0.92rem;
+  color: #2563eb;
+  min-height: 20px;
+}
+
+.novels-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 20px;
+}
+
+.novel-card {
+  background: #ffffff;
+  padding: 14px;
+  border-radius: 16px;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+  cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s;
+  text-align: center;
+  min-width: 0;
+}
+
+.novel-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 12px 24px rgba(15, 23, 42, 0.14);
+}
+
+.novel-cover {
+  width: 100%;
+  height: 240px;
+  object-fit: cover;
+  border-radius: 12px;
+  margin-bottom: 10px;
+}
+
+.novel-card h3 {
+  margin: 8px 0 6px;
+  font-size: 1.05rem;
+  color: #111827;
+}
+
+.novel-card p {
+  margin: 0;
+  color: #6b7280;
+  font-size: 0.9rem;
+}
+
+#reader-view {
+  max-width: 780px;
+  background: #fdf8ee;
+  padding: 26px;
+  border-radius: 18px;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.1);
+  line-height: 1.9;
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+
+.reader-header {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
 .reader-cover {
-    max-width: 100%;
+  width: 135px;
+  height: 190px;
+  max-width: 100%;
+  object-fit: cover;
+  border-radius: 12px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.15);
+}
+
+#novel-title {
+  margin: 0 0 6px;
+  color: #111827;
+}
+
+.author-name {
+  margin: 0;
+  color: #4b5563;
+  font-size: 1rem;
+}
+
+#novel-content {
+  white-space: pre-line;
+  margin: 18px 0;
+}
+
+.actions-bar {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid #e5e7eb;
+}
+
+.comments-box {
+  margin-top: 22px;
+  background: #ffffff;
+  padding: 18px;
+  border-radius: 14px;
+}
+
+.comments-box h3 {
+  margin: 0 0 12px;
+  font-size: 1.15rem;
+}
+
+.comment-item {
+  padding: 10px 0;
+  border-bottom: 1px solid #f3f4f6;
+  font-size: 0.96rem;
+}
+
+@media (max-width: 600px) {
+  h1 {
+    font-size: 1.6rem;
+  }
+
+  #reader-view {
+    padding: 18px;
+    font-size: 16px;
+  }
 }
