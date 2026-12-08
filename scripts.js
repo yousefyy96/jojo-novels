@@ -958,6 +958,30 @@ onAuthStateChanged(auth, (user) => {
   }
 });
 
+
+// مراقبة حالة المستخدم وتحديث شريط التنقل
+onAuthStateChanged(auth, (user) => {
+  const openModalBtn = document.getElementById("open-auth-modal-btn");
+  const navUserInfo = document.getElementById("nav-user-info");
+  const writeBtn = document.getElementById("tab-write-btn");
+  const profileBtn = document.getElementById("tab-profile-btn");
+
+  if (user) {
+    openModalBtn.style.display = "none";
+    navUserInfo.style.display = "flex";
+    writeBtn.style.display = "inline-block";
+    profileBtn.style.display = "inline-block";
+    document.getElementById("nav-username").textContent = user.displayName || user.email;
+    document.getElementById("profile-details").textContent =
+      `الاسم: ${user.displayName || "كاتب"} | البريد: ${user.email}`;
+  } else {
+    openModalBtn.style.display = "inline-block";
+    navUserInfo.style.display = "none";
+    writeBtn.style.display = "none";
+    profileBtn.style.display = "none";
+  }
+});
+
 // نشر رواية أو منشور جديد
 document.getElementById("publish-post-btn")?.addEventListener("click", async () => {
   const user = auth.currentUser;

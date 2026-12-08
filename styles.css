@@ -417,3 +417,38 @@ button {
   font-size: 0.9rem;
   margin-top: 10px;
 }
+
+
+.welcome-board {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-right: 5px solid var(--primary);
+  border-radius: 18px;
+  padding: 22px 24px;
+  margin-bottom: 20px;
+  box-shadow: var(--shadow);
+  text-align: center;
+}
+
+.welcome-badge {
+  display: inline-block;
+  background: #eef2ff;
+  color: var(--primary);
+  font-size: 0.85rem;
+  font-weight: 700;
+  padding: 4px 12px;
+  border-radius: 999px;
+  margin-bottom: 8px;
+}
+
+.welcome-board h2 {
+  margin: 0 0 6px;
+  font-size: 1.5rem;
+  color: var(--text);
+}
+
+.welcome-board p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.98rem;
+}
