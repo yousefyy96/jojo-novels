@@ -15,7 +15,6 @@ import {
   getDocs,
   doc,
   updateDoc,
-  deleteDoc,
   increment,
   query,
   where
@@ -862,107 +861,18 @@ const baseNovels = [
   }
 ];
 
-const SAVED_KEY = "jojo_novels_saved_v1";
-const LIKED_KEY = "jojo_novels_liked_v1";
-
-// توليد صورة غلاف فنية متناسقة من العنوان/الوصف أو عبر مولد صور AI
-function buildAiCoverUrl(customPrompt, title, content) {
-  const cleanCustom = String(customPrompt || "").trim();
-  const excerpt = String(content || "").trim().slice(0, 120);
-  const seed = Math.abs(
-    Array.from(`${cleanCustom}|${title}|${excerpt}`).reduce(
-      (acc, ch) => (acc * 31 + ch.charCodeAt(0)) % 1000000007,
-      7
-    )
-  );
-
-  const subject = cleanCustom
-    ? `${cleanCustom}, book cover illustration, no text, no letters, high detail`
-    : `literary novel cover art inspired by "${title}" and "${excerpt}", atmospheric storytelling illustration, no text, no letters`;
-
-  return `https://image.pollinations.ai/prompt/${encodeURIComponent(subject)}?width=600&height=840&seed=${seed}&nologo=true`;
-}
-
-// غلاف فني مرسوم محلياً (Canvas Data URL) لو الكاتب لم يدخل رابطاً ولم يولّد صورة خارجية
-function generateLocalArtCover(title = "رواية") {
-  const canvas = document.createElement("canvas");
-  canvas.width = 600;
-  canvas.height = 840;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return "images/cover1.png";
-
-  const palettes = [
-    ["#1e1b4b", "#4f46e5", "#f59e0b"],
-    ["#0f172a", "#0284c7", "#38bdf8"],
-    ["#27172b", "#9d174d", "#fda4af"],
-    ["#132a13", "#2d6a4f", "#b7e4c7"]
-  ];
-  const hash = Array.from(title).reduce((s, c) => s + c.charCodeAt(0), 0);
-  const [c1, c2, accent] = palettes[hash % palettes.length];
-
-  const grad = ctx.createLinearGradient(0, 0, 600, 840);
-  grad.addColorStop(0, c1);
-  grad.addColorStop(1, c2);
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 600, 840);
-
-  ctx.strokeStyle = accent;
-  ctx.lineWidth = 3;
-  ctx.globalAlpha = 0.35;
-  ctx.strokeRect(32, 32, 536, 776);
-
-  ctx.beginPath();
-  ctx.arc(300, 310, 115, 0, Math.PI * 2);
-  ctx.fillStyle = accent;
-  ctx.fill();
-
-  ctx.globalAlpha = 1;
-  ctx.fillStyle = "#ffffff";
-  ctx.textAlign = "center";
-  ctx.font = "bold 36px Cairo, sans-serif";
-  ctx.fillText("Jojo Novels", 300, 120);
-
-  ctx.font = "bold 34px Cairo, sans-serif";
-  const shortTitle = title.slice(0, 28) || "قصة جديدة";
-  ctx.fillText(shortTitle, 300, 520);
-
-  return canvas.toDataURL("image/png");
-}
-
 let allNovels = [...baseNovels];
 let activeNovel = null;
 let currentFontSize = 19;
-let activeFilter = "all";
-let savedIds = new Set(JSON.parse(localStorage.getItem(SAVED_KEY) || "[]"));
-let likedIds = new Set(JSON.parse(localStorage.getItem(LIKED_KEY) || "[]"));
 
 const views = {
   home: document.getElementById("home-view"),
-  promo: document.getElementById("promo-view"),
-  saved: document.getElementById("saved-view"),
   write: document.getElementById("write-view"),
   profile: document.getElementById("profile-view"),
   reader: document.getElementById("reader-view")
 };
 
-function showToast(msg) {
-  const toast = document.getElementById("toast");
-  if (!toast) return;
-  toast.textContent = msg;
-  toast.classList.add("show");
-  clearTimeout(showToast._timer);
-  showToast._timer = setTimeout(() => toast.classList.remove("show"), 2600);
-}
-
-function shareOnFacebook(customText = "") {
-  const url = encodeURIComponent(window.location.href);
-  const quote = encodeURIComponent(
-    customText || "اقرأ واخترع رواياتك بسهولة على Jojo Novels!"
-  );
-  const fbUrl = `https://www.facebook.com/sharer/sharer.php?u=${url}&quote=${quote}`;
-  window.open(fbUrl, "_blank", "noopener,noreferrer");
-}
-
+// التنقل بين صفحات الموقع (المكتبة / النشر / الحساب / القراءة)
 window.showTab = function showTab(tabName) {
   Object.values(views).forEach((v) => {
     if (v) v.style.display = "none";
@@ -972,169 +882,21 @@ window.showTab = function showTab(tabName) {
   document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("active"));
   document.getElementById(`tab-${tabName}-btn`)?.classList.add("active");
 
-  if (tabName === "saved") renderSavedNovels();
   if (tabName === "profile") renderMyNovels();
-  if (tabName !== "reader") {
-    const bar = document.getElementById("reading-progress-bar");
-    if (bar) bar.style.width = "0%";
-  }
   window.scrollTo({ top: 0, behavior: "smooth" });
 };
-
-window.addEventListener("scroll", () => {
-  const bar = document.getElementById("reading-progress-bar");
-  if (!bar || views.reader?.style.display === "none") return;
-  const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-  const pct = maxScroll > 0 ? Math.min(100, Math.max(0, (window.scrollY / maxScroll) * 100)) : 0;
-  bar.style.width = `${pct}%`;
-});
-
-// معاينة وتوليد غلاف AI
-function setCoverPreview(url, statusMsg = "") {
-  const coverInput = document.getElementById("post-cover");
-  const wrap = document.getElementById("ai-cover-preview-wrap");
-  const img = document.getElementById("ai-cover-preview");
-  const status = document.getElementById("ai-cover-status");
-
-  if (coverInput) coverInput.value = url;
-  if (img) img.src = url;
-  if (status) status.textContent = statusMsg;
-  if (wrap) wrap.style.display = url ? "flex" : "none";
-}
-
-document.getElementById("generate-ai-cover-btn")?.addEventListener("click", () => {
-  const customPrompt = document.getElementById("ai-cover-prompt")?.value.trim() || "";
-  const title = document.getElementById("post-title")?.value.trim() || "رواية جديدة";
-  const content = document.getElementById("post-content")?.value.trim() || "";
-
-  if (!customPrompt && !title) {
-    showToast("اكتب وصف الغلاف أو عنوان الرواية أولاً");
-    return;
-  }
-
-  const aiUrl = buildAiCoverUrl(customPrompt, title, content);
-  setCoverPreview(aiUrl, "تم توليد غلاف حسب رغبتك بالذكاء الاصطناعي");
-  showToast("تم توليد الغلاف بالذكاء الاصطناعي!");
-});
-
-document.getElementById("auto-ai-cover-btn")?.addEventListener("click", () => {
-  const title = document.getElementById("post-title")?.value.trim() || "قصة جديدة";
-  const content = document.getElementById("post-content")?.value.trim() || "";
-  const aiUrl = buildAiCoverUrl("", title, content);
-  setCoverPreview(aiUrl, "تم توليد غلاف تلقائي من عنوان وأحداث القصة");
-  showToast("تم توليد غلاف تلقائي من القصة");
-});
-
-document.getElementById("clear-ai-cover-btn")?.addEventListener("click", () => {
-  setCoverPreview("", "");
-});
-
-// مشاهد العرض الترويجي التفاعلي
-const promoScenes = [
-  {
-    title: "لاقي روايتك المفضلة في ثواني",
-    desc: "ابحث بالعنوان أو اسم الكاتب، وفلتر الفصول والروايات بسهولة وابدأ القراءة فوراً."
-  },
-  {
-    title: "اخترع واكتب روايتك بدون تعقيد",
-    desc: "اعمل حساب سريع، اكتب فصلك الجديد، ولّد غلاف بالذكاء الاصطناعي حسب رغبتك أو تلقائياً."
-  },
-  {
-    title: "نشر سريع ومباشر للقراء",
-    desc: "اكتب فصلك وأضف صورته أو غلافه وانشره بضغطة واحدة ليصل لقراء المنصة."
-  },
-  {
-    title: "انشرها على فيسبوك وابعثها لكل الناس",
-    desc: "شارك روايتك أو دعوة المنصة على فيسبوك وانسخ الرابط لإرساله لأصدقائك في ثواني."
-  }
-];
-
-let promoIndex = 0;
-let promoTimer = null;
-
-function renderPromoScene(idx) {
-  promoIndex = ((idx % promoScenes.length) + promoScenes.length) % promoScenes.length;
-  const scene = promoScenes[promoIndex];
-  const badge = document.getElementById("promo-step-badge");
-  const title = document.getElementById("promo-scene-title");
-  const desc = document.getElementById("promo-scene-desc");
-  if (badge) badge.textContent = `المشهد ${promoIndex + 1} من ${promoScenes.length}`;
-  if (title) title.textContent = scene.title;
-  if (desc) desc.textContent = scene.desc;
-}
-
-document.getElementById("promo-next-btn")?.addEventListener("click", () => {
-  renderPromoScene(promoIndex + 1);
-});
-
-document.getElementById("promo-play-btn")?.addEventListener("click", (e) => {
-  if (promoTimer) {
-    clearInterval(promoTimer);
-    promoTimer = null;
-    e.target.textContent = "▶️ تشغيل العرض التلقائي";
-  } else {
-    e.target.textContent = "⏸️ إيقاف العرض";
-    promoTimer = setInterval(() => renderPromoScene(promoIndex + 1), 3200);
-  }
-});
-
-document.getElementById("fb-site-share-btn")?.addEventListener("click", () => {
-  shareOnFacebook("اكتشف منصة Jojo Novels: اقرأ روايات ممتعة أو اخترع روايتك بنفسك!");
-});
-
-document.getElementById("promo-fb-btn")?.addEventListener("click", () => {
-  const msg = document.getElementById("invite-message")?.value || "";
-  shareOnFacebook(msg);
-});
-
-document.getElementById("copy-invite-btn")?.addEventListener("click", async () => {
-  const msg = document.getElementById("invite-message")?.value || "";
-  const full = `${msg} ${window.location.href}`;
-  try {
-    await navigator.clipboard.writeText(full);
-    showToast("تم نسخ رسالة الدعوة والرابط!");
-  } catch (_) {
-    showToast("انسخ النص يدوياً من الصندوق");
-  }
-});
-
-// عداد الكلمات أثناء الكتابة
-document.getElementById("post-content")?.addEventListener("input", (e) => {
-  const words = e.target.value.trim().split(/\s+/).filter(Boolean).length;
-  const hint = document.getElementById("word-count-hint");
-  if (hint) hint.textContent = `${words} كلمة`;
-});
 
 // التحكم في النافذة المنبثقة للدخول والتسجيل
 const authModal = document.getElementById("auth-modal");
 const authMessage = document.getElementById("auth-message");
 
-function openAuthModal() {
-  if (!authModal) return;
+document.getElementById("open-auth-modal-btn")?.addEventListener("click", () => {
   authMessage.textContent = "";
   authModal.style.display = "flex";
-}
+});
 
-function closeAuthModal() {
-  if (!authModal) return;
+document.getElementById("close-auth-modal")?.addEventListener("click", () => {
   authModal.style.display = "none";
-}
-
-document.getElementById("quick-start-btn")?.addEventListener("click", () => {
-  if (auth.currentUser) {
-    showTab("write");
-  } else {
-    openAuthModal();
-  }
-});
-
-document.getElementById("open-auth-modal-btn")?.addEventListener("click", openAuthModal);
-document.getElementById("close-auth-modal")?.addEventListener("click", closeAuthModal);
-authModal?.addEventListener("click", (e) => {
-  if (e.target === authModal) closeAuthModal();
-});
-document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && authModal?.style.display === "flex") closeAuthModal();
 });
 
 // إنشاء حساب جديد
@@ -1142,19 +904,12 @@ document.getElementById("signup-btn")?.addEventListener("click", async () => {
   const name = document.getElementById("author-name").value.trim() || "كاتب";
   const email = document.getElementById("auth-email").value.trim();
   const password = document.getElementById("auth-password").value;
-
-  if (!email || password.length < 6) {
-    authMessage.textContent = "أدخل بريدًا إلكترونيًا صحيحًا وكلمة مرور 6 أحرف فأكثر.";
-    return;
-  }
-
   authMessage.textContent = "جاري إنشاء الحساب...";
+
   try {
     const cred = await createUserWithEmailAndPassword(auth, email, password);
     await updateProfile(cred.user, { displayName: name });
-    closeAuthModal();
-    showToast(`أهلاً بك يا ${name}! يمكنك النشر الآن`);
-    showTab("write");
+    authModal.style.display = "none";
   } catch (err) {
     authMessage.textContent = "تعذر إنشاء الحساب: " + err.message;
   }
@@ -1164,17 +919,11 @@ document.getElementById("signup-btn")?.addEventListener("click", async () => {
 document.getElementById("login-btn")?.addEventListener("click", async () => {
   const email = document.getElementById("auth-email").value.trim();
   const password = document.getElementById("auth-password").value;
-
-  if (!email || !password) {
-    authMessage.textContent = "أدخل البريد الإلكتروني وكلمة المرور.";
-    return;
-  }
-
   authMessage.textContent = "جاري تسجيل الدخول...";
+
   try {
     await signInWithEmailAndPassword(auth, email, password);
-    closeAuthModal();
-    showToast("تم تسجيل الدخول بنجاح");
+    authModal.style.display = "none";
   } catch (err) {
     authMessage.textContent = "تعذر تسجيل الدخول: " + err.message;
   }
@@ -1183,10 +932,34 @@ document.getElementById("login-btn")?.addEventListener("click", async () => {
 // تسجيل خروج
 document.getElementById("logout-btn")?.addEventListener("click", async () => {
   await signOut(auth);
-  showToast("تم تسجيل الخروج");
   showTab("home");
 });
 
+// مراقبة حالة المستخدم وتحديث شريط التنقل
+onAuthStateChanged(auth, (user) => {
+  const openModalBtn = document.getElementById("open-auth-modal-btn");
+  const navUserInfo = document.getElementById("nav-user-info");
+  const writeBtn = document.getElementById("tab-write-btn");
+  const profileBtn = document.getElementById("tab-profile-btn");
+
+  if (user) {
+    openModalBtn.style.display = "none";
+    navUserInfo.style.display = "flex";
+    writeBtn.style.display = "inline-block";
+    profileBtn.style.display = "inline-block";
+    document.getElementById("nav-username").textContent = user.displayName || user.email;
+    document.getElementById("profile-details").textContent =
+      `الاسم: ${user.displayName || "كاتب"} | البريد: ${user.email}`;
+  } else {
+    openModalBtn.style.display = "inline-block";
+    navUserInfo.style.display = "none";
+    writeBtn.style.display = "none";
+    profileBtn.style.display = "none";
+  }
+});
+
+
+// مراقبة حالة المستخدم وتحديث شريط التنقل
 onAuthStateChanged(auth, (user) => {
   const openModalBtn = document.getElementById("open-auth-modal-btn");
   const navUserInfo = document.getElementById("nav-user-info");
@@ -1213,10 +986,7 @@ onAuthStateChanged(auth, (user) => {
 document.getElementById("publish-post-btn")?.addEventListener("click", async () => {
   const user = auth.currentUser;
   const publishMessage = document.getElementById("publish-message");
-  if (!user) {
-    openAuthModal();
-    return;
-  }
+  if (!user) return;
 
   const title = document.getElementById("post-title").value.trim();
   const coverInput = document.getElementById("post-cover").value.trim();
@@ -1227,15 +997,13 @@ document.getElementById("publish-post-btn")?.addEventListener("click", async () 
     return;
   }
 
-  const finalCover = coverInput || generateLocalArtCover(title);
-
   publishMessage.textContent = "جاري النشر...";
   try {
     await addDoc(collection(db, "novels"), {
       title,
       author: user.displayName || user.email,
       authorUid: user.uid,
-      cover: finalCover,
+      cover: coverInput || "images/cover1.png",
       content,
       likes: 0,
       createdAt: Date.now()
@@ -1243,15 +1011,9 @@ document.getElementById("publish-post-btn")?.addEventListener("click", async () 
 
     document.getElementById("post-title").value = "";
     document.getElementById("post-cover").value = "";
-    if (document.getElementById("ai-cover-prompt")) {
-      document.getElementById("ai-cover-prompt").value = "";
-    }
-    setCoverPreview("", "");
     document.getElementById("post-content").value = "";
-    document.getElementById("word-count-hint").textContent = "0 كلمة";
     publishMessage.textContent = "";
     await loadAllNovels();
-    showToast("تم نشر روايتك بنجاح في المكتبة!");
     showTab("home");
   } catch (err) {
     publishMessage.textContent = "حدث خطأ أثناء النشر: " + err.message;
@@ -1263,62 +1025,25 @@ async function loadAllNovels() {
   let cloudNovels = [];
   try {
     const snap = await getDocs(collection(db, "novels"));
-    cloudNovels = snap.docs
-      .map((d) => ({
-        id: d.id,
-        likes: 0,
-        cover: "images/cover1.png",
-        ...d.data(),
-        isCloud: true
-      }));
+    cloudNovels = snap.docs.map((d) => ({
+      id: d.id,
+      likes: 0,
+      cover: "images/cover1.png",
+      ...d.data(),
+      isCloud: true
+    }));
     cloudNovels.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   } catch (err) {
     console.warn("Firestore:", err.message);
   }
 
   allNovels = [...cloudNovels, ...baseNovels];
-  applyHomeFilters();
+  renderNovels(allNovels, document.getElementById("novel-list"));
+  document.getElementById("novels-count").textContent = `${allNovels.length} عمل`;
 }
 
-function applyHomeFilters() {
-  const term = (document.getElementById("search-input")?.value || "").trim().toLowerCase();
-
-  const filtered = allNovels.filter((n) => {
-    const matchesSearch =
-      n.title.toLowerCase().includes(term) ||
-      String(n.author || "").toLowerCase().includes(term);
-
-    if (!matchesSearch) return false;
-    if (activeFilter === "ash") return n.title.includes("عطر الرماد");
-    if (activeFilter === "community") return Boolean(n.isCloud);
-    return true;
-  });
-
-  renderNovels(filtered, document.getElementById("novel-list"));
-  document.getElementById("novels-count").textContent = `${filtered.length} عمل`;
-}
-
-document.querySelectorAll(".filter-pill").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll(".filter-pill").forEach((b) => b.classList.remove("active"));
-    btn.classList.add("active");
-    activeFilter = btn.dataset.filter || "all";
-    applyHomeFilters();
-  });
-});
-
-document.getElementById("search-input")?.addEventListener("input", applyHomeFilters);
-
-function renderNovels(list, container, { allowDelete = false } = {}) {
+function renderNovels(list, container) {
   container.replaceChildren();
-  if (!list.length) {
-    const empty = document.createElement("p");
-    empty.className = "muted-text";
-    empty.textContent = "لا توجد أعمال مطابقة حالياً.";
-    container.appendChild(empty);
-    return;
-  }
-
   list.forEach((novel) => {
     const card = document.createElement("div");
     card.className = "novel-card";
@@ -1328,7 +1053,7 @@ function renderNovels(list, container, { allowDelete = false } = {}) {
     img.src = novel.cover || "images/cover1.png";
     img.alt = novel.title;
     img.onerror = () => {
-      img.src = generateLocalArtCover(novel.title);
+      img.src = "images/cover1.png";
     };
 
     const body = document.createElement("div");
@@ -1341,111 +1066,58 @@ function renderNovels(list, container, { allowDelete = false } = {}) {
     p.textContent = "بقلم: " + novel.author;
 
     body.append(h3, p);
-
-    if (allowDelete && novel.isCloud) {
-      const footer = document.createElement("div");
-      footer.className = "card-footer-actions";
-      const delBtn = document.createElement("button");
-      delBtn.type = "button";
-      delBtn.className = "delete-btn";
-      delBtn.textContent = "🗑️ حذف";
-      delBtn.onclick = async (e) => {
-        e.stopPropagation();
-        try {
-          await deleteDoc(doc(db, "novels", novel.id));
-          showToast("تم حذف الرواية");
-          await loadAllNovels();
-          renderMyNovels();
-        } catch (err) {
-          showToast("تعذر الحذف: " + err.message);
-        }
-      };
-      footer.appendChild(delBtn);
-      body.appendChild(footer);
-    }
-
     card.append(img, body);
     card.onclick = () => openNovel(novel);
     container.appendChild(card);
   });
 }
 
-function renderSavedNovels() {
-  const container = document.getElementById("saved-novels-list");
-  if (!container) return;
-  const savedList = allNovels.filter((n) => savedIds.has(String(n.id)));
-  renderNovels(savedList, container);
-}
-
 function renderMyNovels() {
   const user = auth.currentUser;
   const container = document.getElementById("my-novels-list");
-  if (!user || !container) return;
+  if (!user) return;
   const mine = allNovels.filter((n) => n.authorUid === user.uid);
   if (mine.length === 0) {
     container.innerHTML = "<p class='muted-text'>لم تنشر أي روايات بعد.</p>";
     return;
   }
-  renderNovels(mine, container, { allowDelete: true });
+  renderNovels(mine, container);
 }
 
-function updateBookmarkUI(novelId) {
-  const btn = document.getElementById("bookmark-btn");
-  if (!btn) return;
-  const isSaved = savedIds.has(String(novelId));
-  btn.classList.toggle("bookmarked", isSaved);
-  btn.textContent = isSaved ? "✓ محفوظ" : "🔖 حفظ";
-}
-
-function updateLikeUI(novelId, likesCount) {
-  const btn = document.getElementById("like-btn");
-  const countSpan = document.getElementById("likes-count");
-  const isLiked = likedIds.has(String(novelId));
-  if (btn) btn.classList.toggle("liked", isLiked);
-  if (countSpan) countSpan.textContent = Math.max(0, likesCount || 0);
-}
-
-document.getElementById("bookmark-btn")?.addEventListener("click", () => {
-  if (!activeNovel) return;
-  const key = String(activeNovel.id);
-  if (savedIds.has(key)) {
-    savedIds.delete(key);
-    showToast("تمت الإزالة من المحفوظات");
-  } else {
-    savedIds.add(key);
-    showToast("تم الحفظ في المفضلة");
-  }
-  localStorage.setItem(SAVED_KEY, JSON.stringify([...savedIds]));
-  updateBookmarkUI(key);
+// البحث الفوري في المكتبة
+document.getElementById("search-input")?.addEventListener("input", (e) => {
+  const term = e.target.value.trim().toLowerCase();
+  const filtered = allNovels.filter(
+    (n) =>
+      n.title.toLowerCase().includes(term) ||
+      n.author.toLowerCase().includes(term)
+  );
+  renderNovels(filtered, document.getElementById("novel-list"));
 });
 
+// فتح الرواية للقراءة
 async function openNovel(novel) {
   activeNovel = novel;
   showTab("reader");
   document.getElementById("share-status").textContent = "";
 
-  const words = (novel.content || "").trim().split(/\s+/).filter(Boolean).length;
-  const minutes = Math.max(1, Math.ceil(words / 200));
-
   document.getElementById("novel-title").textContent = novel.title;
   document.getElementById("novel-author").textContent = "تأليف: " + novel.author;
-  document.getElementById("novel-read-time").textContent = `⏱️ قراءة ~${minutes} د (${words} كلمة)`;
   document.getElementById("novel-content").textContent = novel.content;
-  document.getElementById("novel-content").style.fontSize = `${currentFontSize}px`;
 
   const readerCover = document.getElementById("reader-cover");
   readerCover.src = novel.cover || "images/cover1.png";
   readerCover.onerror = () => {
-    readerCover.src = generateLocalArtCover(novel.title);
+    readerCover.src = "images/cover1.png";
   };
 
-  updateLikeUI(novel.id, novel.likes || 0);
-  updateBookmarkUI(novel.id);
+  document.getElementById("likes-count").textContent = novel.likes || 0;
   await loadComments(novel.id);
 }
 
+// أدوات القراءة (حجم الخط + الوضع الليلي)
 window.changeFontSize = function changeFontSize(delta) {
-  currentFontSize = Math.min(28, Math.max(15, currentFontSize + delta));
+  currentFontSize = Math.min(28, Math.max(14, currentFontSize + delta));
   document.getElementById("novel-content").style.fontSize = `${currentFontSize}px`;
 };
 
@@ -1453,28 +1125,15 @@ window.toggleDarkReader = function toggleDarkReader() {
   document.getElementById("reader-paper").classList.toggle("dark-mode");
 };
 
-// تبديل اللايك: إضافة أو إزالة براحتك
+// الإعجاب والمشاركة والتعليقات
 document.getElementById("like-btn")?.addEventListener("click", async () => {
   if (!activeNovel) return;
-  const key = String(activeNovel.id);
-  const alreadyLiked = likedIds.has(key);
-  const delta = alreadyLiked ? -1 : 1;
-
-  if (alreadyLiked) {
-    likedIds.delete(key);
-    showToast("تم إزالة الإعجاب");
-  } else {
-    likedIds.add(key);
-    showToast("تم إضافة إعجابك");
-  }
-
-  localStorage.setItem(LIKED_KEY, JSON.stringify([...likedIds]));
-  activeNovel.likes = Math.max(0, (activeNovel.likes || 0) + delta);
-  updateLikeUI(key, activeNovel.likes);
+  activeNovel.likes = (activeNovel.likes || 0) + 1;
+  document.getElementById("likes-count").textContent = activeNovel.likes;
 
   if (activeNovel.isCloud) {
     try {
-      await updateDoc(doc(db, "novels", activeNovel.id), { likes: increment(delta) });
+      await updateDoc(doc(db, "novels", activeNovel.id), { likes: increment(1) });
     } catch (_) {}
   }
 });
@@ -1485,18 +1144,19 @@ document.getElementById("share-btn")?.addEventListener("click", async () => {
   const shareUrl = window.location.href;
   const statusEl = document.getElementById("share-status");
 
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: activeNovel.title, text: shareText, url: shareUrl });
+      return;
+    } catch (_) {}
+  }
+
   try {
     await navigator.clipboard.writeText(`${shareText} - ${shareUrl}`);
     statusEl.textContent = "تم نسخ الرابط!";
-    showToast("تم نسخ رابط الرواية");
   } catch (_) {
     statusEl.textContent = shareUrl;
   }
-});
-
-document.getElementById("reader-fb-btn")?.addEventListener("click", () => {
-  if (!activeNovel) return;
-  shareOnFacebook(`أنصحكم بقراءة "${activeNovel.title}" بقلم ${activeNovel.author} على Jojo Novels!`);
 });
 
 async function loadComments(novelId) {
@@ -1509,38 +1169,15 @@ async function loadComments(novelId) {
       listDiv.innerHTML = "<p class='muted-text'>لا توجد تعليقات بعد. كن أول من يعلق!</p>";
       return;
     }
-
-    const items = snap.docs
-      .map((d) => ({ id: d.id, ...d.data() }))
-      .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
-
-    items.forEach((c) => {
+    snap.forEach((docSnap) => {
+      const c = docSnap.data();
       const item = document.createElement("div");
       item.className = "comment-item";
-
-      const textWrap = document.createElement("div");
       const strong = document.createElement("strong");
       strong.textContent = (c.author || "قارئ") + ": ";
       const span = document.createElement("span");
       span.textContent = c.text;
-      textWrap.append(strong, span);
-
-      const delBtn = document.createElement("button");
-      delBtn.type = "button";
-      delBtn.className = "comment-delete-btn";
-      delBtn.textContent = "🗑️ حذف";
-      delBtn.title = "حذف التعليق";
-      delBtn.onclick = async () => {
-        try {
-          await deleteDoc(doc(db, "comments", c.id));
-          showToast("تم حذف التعليق");
-          await loadComments(novelId);
-        } catch (err) {
-          showToast("تعذر حذف التعليق");
-        }
-      };
-
-      item.append(textWrap, delBtn);
+      item.append(strong, span);
       listDiv.appendChild(item);
     });
   } catch (_) {}
@@ -1561,12 +1198,8 @@ document.getElementById("add-comment-btn")?.addEventListener("click", async () =
       createdAt: Date.now()
     });
     input.value = "";
-    showToast("تم إضافة تعليقك");
     await loadComments(activeNovel.id);
-  } catch (_) {
-    showToast("تعذر إرسال التعليق");
-  }
+  } catch (_) {}
 });
 
-renderPromoScene(0);
 loadAllNovels();
