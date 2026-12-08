@@ -4,11 +4,18 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Jojo Novels | منصة الروايات والقراءة</title>
+  <meta property="og:title" content="Jojo Novels | اقرأ واخترع رواياتك بسهولة">
+  <meta property="og:description" content="منصة عربية سهلة للقراءة وكتابة الروايات ونشر فصولك ومشاركتها مع القراء.">
+  <meta property="og:type" content="website">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 
-  <!-- شريط التنقل العلوي الاحترافي -->
+  <div id="reading-progress-bar" class="reading-progress"></div>
+
   <nav class="navbar">
     <div class="nav-container">
       <div class="logo" onclick="showTab('home')">
@@ -18,12 +25,14 @@
 
       <div class="nav-links">
         <button type="button" class="nav-btn active" id="tab-home-btn" onclick="showTab('home')">المكتبة</button>
+        <button type="button" class="nav-btn" id="tab-promo-btn" onclick="showTab('promo')">🎬 الفيديو الترويجي</button>
+        <button type="button" class="nav-btn" id="tab-saved-btn" onclick="showTab('saved')">🔖 المحفوظات</button>
         <button type="button" class="nav-btn" id="tab-write-btn" onclick="showTab('write')" style="display: none;">✍️ انشر رواية</button>
         <button type="button" class="nav-btn" id="tab-profile-btn" onclick="showTab('profile')" style="display: none;">👤 حسابي</button>
       </div>
 
       <div class="nav-auth">
-        <button type="button" id="open-auth-modal-btn" class="primary-btn">تسجيل الدخول</button>
+        <button type="button" id="open-auth-modal-btn" class="primary-btn">تسجيل / حساب جديد</button>
         <div id="nav-user-info" style="display: none;">
           <span id="nav-username" class="user-badge"></span>
           <button type="button" id="logout-btn" class="ghost-btn">خروج</button>
@@ -32,71 +41,143 @@
     </div>
   </nav>
 
-  <!-- القسم الأول: الصفحة الرئيسية (المكتبة فقط بدون زحمة) -->
+  <!-- الصفحة الرئيسية: المكتبة -->
   <main id="home-view" class="container">
-   
-   <!-- لوحة الترحيب بالكتاب والقراء -->
     <section class="welcome-board">
       <div class="welcome-badge">✨ مجتمع Jojo Novels</div>
-      <h2>هلا بك يا كتاب و يا قراء</h2>
-      <p>مساحة تجمع أصحاب القلم ومحبي القراءة لاكتشاف الروايات ومشاركة القصص</p>
+      <h2>هلا بك يا كُتاب ويا قراء</h2>
+      <p>مساحة تجمع أصحاب القلم ومحبي القراءة لاكتشاف الروايات وابتكار قصص جديدة بكل سهولة</p>
+      <div class="hero-cta-row">
+        <button type="button" id="quick-start-btn" class="primary-btn">✍️ ابدأ واخترع روايتك</button>
+        <button type="button" class="ghost-btn" onclick="showTab('promo')">🎬 شاهد العرض الترويجي</button>
+        <button type="button" id="fb-site-share-btn" class="fb-btn">📘 انشر على فيسبوك</button>
+      </div>
     </section>
 
     <section class="hero-banner">
       <h1>اكتشف عوالم جديدة بين السطور</h1>
-      <p>اقرأ أروع الروايات العربية أو شارك قصتك الخاصة مع مجتمع القراء</p>
+      <p>لاقي الرواية اللي بتحبها بضغطة زر أو اكتب فصلك الأول بدون تعقيد</p>
       <div class="search-box">
         <input type="text" id="search-input" placeholder="ابحث باسم الرواية أو المؤلف...">
       </div>
     </section>
 
     <div class="section-header">
-      <h2>أحدث الروايات والفصول</h2>
-      <span id="novels-count" class="count-badge"></span>
+      <div class="section-title-group">
+        <h2>أحدث الروايات والفصول</h2>
+        <span id="novels-count" class="count-badge"></span>
+      </div>
+      <div class="filter-pills" id="filter-pills">
+        <button type="button" class="filter-pill active" data-filter="all">الكل</button>
+        <button type="button" class="filter-pill" data-filter="ash">عطر الرماد</button>
+        <button type="button" class="filter-pill" data-filter="community">روايات الأعضاء</button>
+      </div>
     </div>
 
     <div class="novels-grid" id="novel-list"></div>
   </main>
 
-  <!-- القسم الثاني: صفحة كتابة ونشر رواية (مخفية حتى يتم اختيارها) -->
+  <!-- صفحة الفيديو الترويجي والمشاركة -->
+  <section id="promo-view" class="container" style="display: none;">
+    <div class="card-panel wide-panel">
+      <h2>🎬 العرض الترويجي لمنصة Jojo Novels</h2>
+      <p class="muted-text">شغّل العرض التفاعلي للبرومو، أو انسخ السيناريو لتصويره ونشره على فيسبوك وإرساله للجميع.</p>
+
+      <div class="promo-stage" id="promo-stage">
+        <div class="promo-step-badge" id="promo-step-badge">المشهد 1 من 4</div>
+        <h3 id="promo-scene-title">لاقي روايتك المفضلة في ثواني</h3>
+        <p id="promo-scene-desc">بحث فوري، تصنيفات واضحة، ووضع قراءة مريح للعين مع تكبير الخط والوضع الليلي.</p>
+        <div class="promo-controls">
+          <button type="button" id="promo-play-btn" class="primary-btn">▶️ تشغيل العرض التلقائي</button>
+          <button type="button" id="promo-next-btn" class="ghost-btn">المشهد التالي ←</button>
+        </div>
+      </div>
+
+      <div class="share-invite-box">
+        <h3>📢 انشر المنصة على فيسبوك وابعتها للكل</h3>
+        <textarea id="invite-message" rows="3" readonly>📖 جرّب منصة Jojo Novels! تقدر تلاقي روايات ممتعة بسهولة أو تخترع وتنشر روايتك بنفسك بخطوات بسيطة. ادخل وابدأ القراءة أو الكتابة الآن!</textarea>
+        <div class="form-actions">
+          <button type="button" id="promo-fb-btn" class="fb-btn">📘 مشاركة على فيسبوك</button>
+          <button type="button" id="copy-invite-btn" class="secondary-btn">📋 نسخ رسالة الدعوة</button>
+        </div>
+      </div>
+
+      <hr class="soft-hr">
+      <h3>📝 سيناريو الفيديو الترويجي (جاهز للتصوير أو المونتاج)</h3>
+      <div class="script-grid">
+        <div class="script-card">
+          <strong>0:00 - 0:10 | المقدمة</strong>
+          <p>لقطة سريعة للمكتبة والترحيب: "نفسك تقرأ رواية تشدك أو تكتب فكرة في دماغك؟ أهلاً بك في Jojo Novels."</p>
+        </div>
+        <div class="script-card">
+          <strong>0:10 - 0:22 | سهولة إيجاد الروايات</strong>
+          <p>اكتب اسم الرواية أو الكاتب في البحث، واختار الفلتر المناسب، وابدأ القراءة فوراً بخط مريح ووضع ليلي.</p>
+        </div>
+        <div class="script-card">
+          <strong>0:22 - 0:35 | اخترع وانشر روايتك</strong>
+          <p>اعمل حساب بسهولة، اكتب العنوان والنص (والغلاف اختياري)، وانشر عملك بضغطة واحدة مع حماية تلقائية من الكلام الخارج.</p>
+        </div>
+        <div class="script-card">
+          <strong>0:35 - 0:45 | الدعوة للمشاركة</strong>
+          <p>"شارك الرابط على فيسبوك وابعته لأصحابك، وخلي حكايتك توصل لكل القراء."</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- قسم المحفوظات -->
+  <section id="saved-view" class="container" style="display: none;">
+    <div class="card-panel wide-panel">
+      <h2>🔖 الروايات المحفوظة</h2>
+      <p class="muted-text">الأعمال التي أضفتها لقائمة القراءة الخاصة بك.</p>
+      <div id="saved-novels-list" class="novels-grid"></div>
+    </div>
+  </section>
+
+  <!-- صفحة كتابة ونشر رواية -->
   <section id="write-view" class="container" style="display: none;">
     <div class="card-panel">
-      <h2>✍️ نشر رواية أو فصل جديد</h2>
-      <p class="muted-text">شارك إبداعك مع القراء، وسيظهر عملك في المكتبة فوراً.</p>
+      <h2>✍️ اخترع وانشر رواية أو فصل جديد</h2>
+      <p class="muted-text">النشر سريع وسهل: اكتب العنوان والنص، والغلاف اختياري، ويتم فحص النص تلقائياً لمنع أي كلام خارج.</p>
 
-      <label>عنوان الرواية أو الفصل</label>
+      <label for="post-title">عنوان الرواية أو الفصل</label>
       <input type="text" id="post-title" placeholder="مثال: الفصل الأول - ظل المدينة">
 
-      <label>رابط صورة الغلاف (اختياري)</label>
-      <input type="text" id="post-cover" placeholder="اتركه فارغاً لاستخدام غلاف افتراضي أنيق">
+      <label for="post-cover">رابط صورة الغلاف (اختياري)</label>
+      <input type="text" id="post-cover" placeholder="اختياري — لو سيبته فاضي هيتم اختيار غلاف مناسب تلقائياً">
 
-      <label>نص الرواية أو المنشور</label>
-      <textarea id="post-content" rows="10" placeholder="ابدأ الكتابة هنا..."></textarea>
+      <label for="post-content">نص الرواية أو المنشور</label>
+      <textarea id="post-content" rows="12" placeholder="ابدأ بكتابة قصتك أو فصلك الجديد هنا..."></textarea>
+      <div class="editor-meta">
+        <span class="muted-text">🛡️ فحص تلقائي للكلام الخارج مفعّل</span>
+        <span id="word-count-hint" class="muted-text">0 كلمة</span>
+      </div>
 
       <div class="form-actions">
         <button type="button" id="publish-post-btn" class="primary-btn">نشر الآن</button>
         <button type="button" class="ghost-btn" onclick="showTab('home')">إلغاء</button>
       </div>
-      <p id="publish-message" class="status-msg"></p>
+      <p id="publish-message" class="status-msg error-text"></p>
     </div>
   </section>
 
-  <!-- القسم الثالث: صفحة حسابي وأعمالي -->
+  <!-- صفحة حسابي وأعمالي -->
   <section id="profile-view" class="container" style="display: none;">
-    <div class="card-panel">
+    <div class="card-panel wide-panel">
       <h2>👤 الملف الشخصي</h2>
       <p id="profile-details" class="muted-text"></p>
-      <hr>
+      <hr class="soft-hr">
       <h3>رواياتي المنشورة</h3>
       <div id="my-novels-list" class="novels-grid"></div>
     </div>
   </section>
 
-  <!-- القسم الرابع: صفحة القراءة والتفاعل -->
+  <!-- صفحة القراءة والتفاعل -->
   <section id="reader-view" class="container" style="display: none;">
     <div class="reader-toolbar">
       <button type="button" class="ghost-btn" onclick="showTab('home')">← العودة للمكتبة</button>
       <div class="reader-controls">
+        <button type="button" id="bookmark-btn" class="icon-btn" title="حفظ في المفضلة">🔖 حفظ</button>
         <button type="button" class="icon-btn" onclick="changeFontSize(-2)" title="تصغير الخط">A-</button>
         <button type="button" class="icon-btn" onclick="changeFontSize(2)" title="تكبير الخط">A+</button>
         <button type="button" class="icon-btn" onclick="toggleDarkReader()" title="وضع القراءة الليلي">🌙</button>
@@ -109,15 +190,17 @@
         <div class="reader-meta">
           <h1 id="novel-title"></h1>
           <p id="novel-author" class="author-name"></p>
+          <p id="novel-read-time" class="read-meta-badge"></p>
         </div>
       </div>
 
-      <hr>
+      <hr class="soft-hr">
       <div id="novel-content" class="novel-body"></div>
 
       <div class="actions-bar">
         <button type="button" id="like-btn" class="like-btn">❤️ إعجاب (<span id="likes-count">0</span>)</button>
-        <button type="button" id="share-btn" class="ghost-btn">🔗 مشاركة</button>
+        <button type="button" id="share-btn" class="ghost-btn">🔗 نسخ الرابط</button>
+        <button type="button" id="reader-fb-btn" class="fb-btn">📘 مشاركة على فيسبوك</button>
         <span id="share-status" class="status-msg"></span>
       </div>
 
@@ -132,24 +215,26 @@
     </article>
   </section>
 
-  <!-- نافذة منبثقة لتسجيل الدخول وإنشاء الحساب -->
+  <!-- نافذة تسجيل الدخول / إنشاء حساب -->
   <div id="auth-modal" class="modal-overlay" style="display: none;">
     <div class="modal-card">
-      <button type="button" class="close-modal" id="close-auth-modal">✕</button>
+      <button type="button" class="close-modal" id="close-auth-modal" aria-label="إغلاق">✕</button>
       <h2>مرحباً بك في Jojo Novels</h2>
-      <p class="muted-text">سجّل دخولك أو أنشئ حساباً جديداً للنشر والتفاعل</p>
+      <p class="muted-text">أنشئ حساباً جديداً بسهولة أو سجّل دخولك لبدء النشر</p>
 
       <input type="text" id="author-name" placeholder="اسم الكاتب / القارئ (للحساب الجديد)">
       <input type="email" id="auth-email" placeholder="البريد الإلكتروني">
       <input type="password" id="auth-password" placeholder="كلمة المرور (6 أحرف فأكثر)">
 
       <div class="modal-actions">
-        <button type="button" id="login-btn" class="primary-btn">تسجيل دخول</button>
-        <button type="button" id="signup-btn" class="secondary-btn">إنشاء حساب جديد</button>
+        <button type="button" id="signup-btn" class="primary-btn">إنشاء حساب جديد</button>
+        <button type="button" id="login-btn" class="secondary-btn">تسجيل دخول</button>
       </div>
-      <p id="auth-message" class="status-msg"></p>
+      <p id="auth-message" class="status-msg error-text"></p>
     </div>
   </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script type="module" src="scripts.js"></script>
 </body>
