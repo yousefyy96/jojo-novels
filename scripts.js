@@ -1,9 +1,51 @@
-const novelsDatabase = [
-    {
-    id: 1,
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-analytics.js";
+import {
+  getAuth,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  signOut,
+  onAuthStateChanged,
+  updateProfile
+} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import {
+  getFirestore,
+  collection,
+  addDoc,
+  getDocs,
+  doc,
+  updateDoc,
+  increment,
+  query,
+  where
+} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDJuFu7xAAYpSv093OPafEv-Cfr8_A9y80",
+  authDomain: "jojo-novel.firebaseapp.com",
+  projectId: "jojo-novel",
+  storageBucket: "jojo-novel.firebasestorage.app",
+  messagingSenderId: "1093306219189",
+  appId: "1:1093306219189:web:bf51834ba7f0aebeb5dcfc",
+  measurementId: "G-DWLNPTENXZ"
+};
+
+const app = initializeApp(firebaseConfig);
+if (location.protocol !== "file:") {
+  getAnalytics(app);
+}
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+// رواياتك الأساسية وصورها المحلية كما هي
+const baseNovels = [
+  {
+    id: "base-1",
     title: "الفصل الأول: عطر الرماد",
     author: "ai",
     cover: "images/cover1.png",
+    likes: 0,
+    isCloud: false,
     content: `كانت قاعة المحكمة شبه فارغة في تلك الظهيرة الخريفية، ولم يبقَ فيها سوى صدى خطوات المحامين وهم يجمعون ملفاتهم الثقيلة بعد انتهاء الجلسة. جلست "سلمى" في الصف الأخير، تحدق في ورقة الحكم التي تمسكها بيدين مرتجفتين، بينما تقف أمامها "ندى"، صديقتها المحامية، تحاول التخفيف من وقع الصدمة.
 
 ندى: (تضع يدها على كتف سلمى برفق) لقد فعلنا كل ما بوسعنا يا سلمى، لكن الوصية كانت قانونية وموثقة. عمكِ استغل غيابكِ لسنوات وأقنع والدكِ قبل رحيله بالتنازل عن حصة الأغلبية في دار النشر.
@@ -33,13 +75,14 @@ const novelsDatabase = [
 كريم: (يفتح الملف الأسود ويخرج منه بطاقة عمل بيضاء يضعها على المقعد الخشبي بجانبها) الاسم لن يُمحى، سيبقى كما هو "دار المنصور". فكري في الأمر بعيدًا عن مشاعر الغضب يا آنسة سلمى. المكتبة ستفتح أبوابها غدًا في التاسعة صباحًا، ومكتبكِ سيبقى مغلقًا بانتظاركِ... إما لتعودي إليه مديرة، أو لتجمعي أغراضكِ الشخصية وترحلي للأبد.
 
 استدار كريم وغادر القاعة بخطوات ثابتة، تاركًا خلفه رائحة عطر خشبي دافئ امتزجت برائحة الأوراق القديمة في القاعة. نظرت سلمى إلى البطاقة البيضاء، ثم أغمضت عينيها وهي تشعر أن معركتها الحقيقية قد بدأت للتو.`
-},
-
-   {
-    id: 2,
+  },
+  {
+    id: "base-2",
     title: "الفصل الأول: ألحان لم تُعزف بعد",
     author: "ai",
     cover: "images/cover2.png",
+    likes: 0,
+    isCloud: false,
     content: `كانت الشمس تميل نحو الغروب فوق سطح المبنى القديم المطل على النيل، تاركةً خيوطًا ذهبية تتسلل عبر نوافذ مرسم "مريم" الواسع. وقفت مريم أمام لوحتها الكبيرة، تمسك بفرشاتها الملطخة بالألوان الزرقاء والرمادية، تحاول عبثًا إكمال ملامح البحر الذي ترسمه منذ أسابيع، بينما يعم المكان صمت لا يقطعه سوى صوت الرياح الخفيفة.
 
 فجأة، اخترق السكون صوت نغمات بيانو دافئة وحزينة تتصاعد من الشقة السفلية. توقفت يد مريم في الهواء، وأغمضت عينيها لثوانٍ وهي تستمع إلى اللحن الذي بدا وكأنه يروي قصة شوق قديم. وضعت فرشاتها بهدوء، وغادرت مرسمها متجهة نحو الدرج المؤدي إلى الطابق الأسفل.
@@ -63,13 +106,14 @@ const novelsDatabase = [
 مريم: (تتردد للحظة ثم تبتسم بدفء) أوافق، بشرط أن تعزف لي تلك المقطوعة مرة أخرى، فأنا أؤمن أن الفن يكمل بعضه بعضًا.
 
 آدم: (يفتح الباب على مصراعيه مشيرًا لها بالدخول بأدب) تفضلي يا مريم. يبدو أن هذا المبنى القديم قرر أخيرًا أن يجمع بين الريشة والوتر.`
-},
-
-   {
-    id: 3,
+  },
+  {
+    id: "base-3",
     title: "الفصل الأول: محطة القطار الأخيرة",
     author: "ai",
     cover: "images/cover3.png",
+    likes: 0,
+    isCloud: false,
     content: `كانت عقارب الساعة الحديدية الضخمة في محطة قطارات الإسكندرية تشير إلى الحادية عشرة ليلًا، والضباب البحري الخفيف يلف الأرصفة شبه الخالية. جلست "نور" على المقعد الخشبي الطويل في الرصيف رقم أربعة، تضم معطفها الصوفي حول جسدها وتحدق في تذكرة القطار المتجه إلى أسوان، بينما تستقر بجانبها حقيبة سفر صغيرة فقط.
 
 اقترب منها شاب يرتدي معطفًا جلديًا داكنًا، يحمل في يده حقيبة ظهر وكوبًا ورقيًا يتصاعد منه بخار القهوة. توقف أمام المقعد ونظر إلى الرقم المعلق فوقه، ثم التفت إليها بنبرة هادئة.
@@ -97,11 +141,13 @@ const novelsDatabase = [
 يوسف: (يبتسم بثقة بينما يُسمع في الأفق صوت صافرة القطار القادم من بعيد) أجمل القصص هي تلك التي تبدأ بسؤال، وتترك للرحلة مهمة البحث عن الإجابة. القطار يقترب... هل أنتِ مستعدة لبداية جديدة؟`
   },
   {
-   id: 4,
+    id: "base-4",
     title: "الفصل الثاني: عطر الرماد",
     author: "ai",
     cover: "images/cover4.png",
-    content:`لم تنم سلمى تلك الليلة.
+    likes: 0,
+    isCloud: false,
+    content: `لم تنم سلمى تلك الليلة.
 
 كانت الساعة قد تجاوزت الثانية بعد منتصف الليل، وما زالت تجلس أمام مكتبها الصغير في شقتها، تحدق في بطاقة العمل البيضاء التي تركها كريم فوق مقعد المحكمة. قلبتها بين أصابعها للمرة العاشرة، ثم ألقتها فوق المكتب بضيق.
 
@@ -330,11 +376,13 @@ const novelsDatabase = [
 نهاية الفصل الثاني.`
   },
   {
-    id:"5",
-    title: "الفصل الثالث:  عطر الرماد",
-    author:"ai",
-    cover:"images/cover5.png",
-    content:`لم تستطع سلمى إبعاد الهاتف عن أذنها، رغم أن المكالمة انتهت منذ لحظات. كانت الكلمات الأخيرة تتردد في رأسها كأنها صدى لا يريد الاختفاء.
+    id: "base-5",
+    title: "الفصل الثالث: عطر الرماد",
+    author: "ai",
+    cover: "images/cover5.png",
+    likes: 0,
+    isCloud: false,
+    content: `لم تستطع سلمى إبعاد الهاتف عن أذنها، رغم أن المكالمة انتهت منذ لحظات. كانت الكلمات الأخيرة تتردد في رأسها كأنها صدى لا يريد الاختفاء.
 
 «أبوكي ما باعش الدار... والوصية اللي خلت عمك يكسب القضية وراها سر أكبر بكتير».
 
@@ -437,10 +485,12 @@ const novelsDatabase = [
 «لا يُفتح إلا عندما تعرف سلمى من هو كريم الشافعي».`
   },
   {
-    id:"6",
-    title:"الفصل الرابع:عطر الرماد",
-    author : "ai",
-    cover : "images/cover6.png",
+    id: "base-6",
+    title: "الفصل الرابع: عطر الرماد",
+    author: "ai",
+    cover: "images/cover6.png",
+    likes: 0,
+    isCloud: false,
     content: `عادت سلمى إلى دار المنصور وهي تحمل الحقيبة الجلدية. لم تكن تعرف ماذا تفعل بالخطاب الذي تركه والدها، لكنها كانت متأكدة أن الإجابة التي تبحث عنها أصبحت أقرب من أي وقت مضى.
 
 دخلت المبنى مسرعة، وصعدت إلى مكتب كريم.
@@ -583,12 +633,13 @@ const novelsDatabase = [
 
 وفي تلك الليلة، قررت سلمى الذهاب إلى البيت الذي لم تزره منذ وفاة والدها.`
   },
-
   {
-    id: "7",
-    title: "الفصل الخامس و الاخير: عطر الرماد",
+    id: "base-7",
+    title: "الفصل الخامس و الأخير: عطر الرماد",
     author: "ai",
     cover: "images/cover7.png",
+    likes: 0,
+    isCloud: false,
     content: `كانت السماء ملبدة بالغيوم عندما وصلت سلمى إلى البيت القديم.
 
 وقفت أمام الباب الخشبي الكبير، وتأملت المكان الذي قضت فيه طفولتها. كانت تتذكر والدها وهو يحمل الكتب بين يديه، ويجلس معها في المكتبة الصغيرة ليحكي لها عن مؤلفيه المفضلين.
@@ -807,52 +858,279 @@ const novelsDatabase = [
 فبعض العطور لا تفوح إلا بعد أن يهدأ الرماد.
 
 النهاية`
-  },
-
+  }
 ];
 
-//للتعامله معها و الامساك بالعناصر الموجوده في صفخه html
+let allNovels = [...baseNovels];
+let activeNovel = null;
+
 const novelsListDiv = document.getElementById("novel-list");
-const homeView = document.getElementById ("home-view");
-const readerView = document.getElementById ("reader-view");
+const homeView = document.getElementById("home-view");
+const readerView = document.getElementById("reader-view");
 
-//وظيفه تقوم برسم الروايات في الصفحه الرئيسيه
+const authBox = document.getElementById("auth-box");
+const userBox = document.getElementById("user-box");
+const currentUserLabel = document.getElementById("current-user-label");
+const authMessage = document.getElementById("auth-message");
 
-function loadNovels(){
-     novelsListDiv.replaceChildren();
-     
-    novelsDatabase.forEach(novel => {
-        const card = document.createElement("div");
-        card.className = "novel-card";
-        card.innerHTML = `
-    <img class="novel-cover" src="${novel.cover}" alt="${novel.title}">
-    <h3>${novel.title}</h3>
-    <p>المؤلف: ${novel.author}</p>
-`;
-         //برمجه الضغط علي البطاقه
-    
-        card.onclick = () => openNovel(novel);
-        novelsListDiv.appendChild(card);    
-    
-        });
+const createPostBox = document.getElementById("create-post-box");
+const publishMessage = document.getElementById("publish-message");
+
+const likesCountSpan = document.getElementById("likes-count");
+const shareStatusSpan = document.getElementById("share-status");
+const commentsListDiv = document.getElementById("comments-list");
+
+// إنشاء حساب جديد
+document.getElementById("signup-btn")?.addEventListener("click", async () => {
+  const name = document.getElementById("author-name").value.trim() || "كاتب";
+  const email = document.getElementById("auth-email").value.trim();
+  const password = document.getElementById("auth-password").value;
+  authMessage.textContent = "جاري إنشاء الحساب...";
+
+  try {
+    const cred = await createUserWithEmailAndPassword(auth, email, password);
+    await updateProfile(cred.user, { displayName: name });
+    authMessage.textContent = "تم إنشاء الحساب وتسجيل الدخول بنجاح!";
+  } catch (err) {
+    authMessage.textContent = "خطأ في التسجيل: " + err.message;
+  }
+});
+
+// تسجيل دخول
+document.getElementById("login-btn")?.addEventListener("click", async () => {
+  const email = document.getElementById("auth-email").value.trim();
+  const password = document.getElementById("auth-password").value;
+  authMessage.textContent = "جاري تسجيل الدخول...";
+
+  try {
+    await signInWithEmailAndPassword(auth, email, password);
+    authMessage.textContent = "تم تسجيل الدخول بنجاح!";
+  } catch (err) {
+    authMessage.textContent = "خطأ في الدخول: " + err.message;
+  }
+});
+
+// تسجيل خروج
+document.getElementById("logout-btn")?.addEventListener("click", async () => {
+  await signOut(auth);
+  authMessage.textContent = "تم تسجيل الخروج.";
+});
+
+// مراقبة حالة المستخدم
+onAuthStateChanged(auth, (user) => {
+  if (user) {
+    authBox.style.display = "none";
+    userBox.style.display = "inline-flex";
+    createPostBox.style.display = "block";
+    currentUserLabel.textContent = "مرحباً، " + (user.displayName || user.email);
+  } else {
+    authBox.style.display = "inline-flex";
+    userBox.style.display = "none";
+    createPostBox.style.display = "none";
+    currentUserLabel.textContent = "";
+  }
+});
+
+// نشر رواية أو منشور جديد
+document.getElementById("publish-post-btn")?.addEventListener("click", async () => {
+  const user = auth.currentUser;
+  if (!user) {
+    publishMessage.textContent = "سجّل دخولك أولاً لتتمكن من النشر.";
+    return;
+  }
+
+  const title = document.getElementById("post-title").value.trim();
+  const coverInput = document.getElementById("post-cover").value.trim();
+  const content = document.getElementById("post-content").value.trim();
+
+  if (!title || !content) {
+    publishMessage.textContent = "اكتب العنوان والمحتوى قبل النشر.";
+    return;
+  }
+
+  publishMessage.textContent = "جاري النشر...";
+  try {
+    await addDoc(collection(db, "novels"), {
+      title,
+      author: user.displayName || user.email,
+      authorUid: user.uid,
+      cover: coverInput || "images/cover1.png",
+      content,
+      likes: 0,
+      createdAt: Date.now()
+    });
+
+    document.getElementById("post-title").value = "";
+    document.getElementById("post-cover").value = "";
+    document.getElementById("post-content").value = "";
+    publishMessage.textContent = "تم النشر بنجاح!";
+    await loadAllNovels();
+  } catch (err) {
+    publishMessage.textContent = "تعذر النشر: " + err.message;
+  }
+});
+
+// تحميل الروايات الأساسية + روايات Firestore
+async function loadAllNovels() {
+  let cloudNovels = [];
+  try {
+    const snap = await getDocs(collection(db, "novels"));
+    cloudNovels = snap.docs.map((d) => ({
+      id: d.id,
+      likes: 0,
+      cover: "images/cover1.png",
+      ...d.data(),
+      isCloud: true
+    }));
+    cloudNovels.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  } catch (err) {
+    console.warn("لم يتم جلب روايات من Firestore بعد:", err.message);
+  }
+
+  allNovels = [...cloudNovels, ...baseNovels];
+  renderNovels(allNovels);
 }
 
-//وظيفه فتح الروايه لما نضغط عليها
-function openNovel(novel){
-    homeView.style.display = "none"; //اخفاء القائمه الرئيسيه
-    readerView.style.display= "block";//اظهار صفحه القراءه
- 
-    //تعبئه البيانات داخل الأماكن المحجوزه في html
-    document.getElementById("novel-title").innerText =novel.title;
-    document.getElementById("novel-author").innerText ="تأليف: " + novel.author;
-    document.getElementById("novel-content").innerText = novel.content;
-    document.getElementById("reader-cover").src = novel.cover;
+function renderNovels(list) {
+  novelsListDiv.replaceChildren();
+  list.forEach((novel) => {
+    const card = document.createElement("div");
+    card.className = "novel-card";
+
+    const img = document.createElement("img");
+    img.className = "novel-cover";
+    img.src = novel.cover || "images/cover1.png";
+    img.alt = novel.title;
+    img.onerror = () => {
+      img.src = "images/cover1.png";
+    };
+
+    const h3 = document.createElement("h3");
+    h3.textContent = novel.title;
+
+    const p = document.createElement("p");
+    p.textContent = "المؤلف: " + novel.author;
+
+    card.append(img, h3, p);
+    card.onclick = () => openNovel(novel);
+    novelsListDiv.appendChild(card);
+  });
 }
 
-function goBack(){
-    readerView.style.display = "none"; //اخفاء صفحه القراءه 
-    homeView.style.display = "block"; // اظهار الصفحه الرئيسيه
+async function openNovel(novel) {
+  activeNovel = novel;
+  homeView.style.display = "none";
+  readerView.style.display = "block";
+  shareStatusSpan.textContent = "";
+
+  document.getElementById("novel-title").textContent = novel.title;
+  document.getElementById("novel-author").textContent = "تأليف: " + novel.author;
+  document.getElementById("novel-content").textContent = novel.content;
+
+  const readerCover = document.getElementById("reader-cover");
+  readerCover.src = novel.cover || "images/cover1.png";
+  readerCover.onerror = () => {
+    readerCover.src = "images/cover1.png";
+  };
+
+  likesCountSpan.textContent = novel.likes || 0;
+  await loadComments(novel.id);
 }
 
-//لتشغيل الموقع
-loadNovels();
+window.goBack = function goBack() {
+  readerView.style.display = "none";
+  homeView.style.display = "block";
+  activeNovel = null;
+};
+
+// زر الإعجاب
+document.getElementById("like-btn")?.addEventListener("click", async () => {
+  if (!activeNovel) return;
+  activeNovel.likes = (activeNovel.likes || 0) + 1;
+  likesCountSpan.textContent = activeNovel.likes;
+
+  if (activeNovel.isCloud) {
+    try {
+      await updateDoc(doc(db, "novels", activeNovel.id), {
+        likes: increment(1)
+      });
+    } catch (err) {
+      console.error("خطأ في تحديث الإعجاب:", err);
+    }
+  }
+});
+
+// زر المشاركة
+document.getElementById("share-btn")?.addEventListener("click", async () => {
+  if (!activeNovel) return;
+  const shareText = `اقرأ "${activeNovel.title}" للكاتب ${activeNovel.author} على Jojo novels`;
+  const shareUrl = window.location.href;
+
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: activeNovel.title, text: shareText, url: shareUrl });
+      shareStatusSpan.textContent = "تمت المشاركة!";
+      return;
+    } catch (_) {}
+  }
+
+  try {
+    await navigator.clipboard.writeText(`${shareText} - ${shareUrl}`);
+    shareStatusSpan.textContent = "تم نسخ الرابط!";
+  } catch (_) {
+    shareStatusSpan.textContent = shareUrl;
+  }
+});
+
+// تحميل وإرسال التعليقات
+async function loadComments(novelId) {
+  commentsListDiv.replaceChildren();
+  try {
+    const q = query(collection(db, "comments"), where("novelId", "==", String(novelId)));
+    const snap = await getDocs(q);
+    if (snap.empty) {
+      const emptyMsg = document.createElement("p");
+      emptyMsg.textContent = "لا توجد تعليقات بعد. كن أول من يعلق!";
+      commentsListDiv.appendChild(emptyMsg);
+      return;
+    }
+    snap.forEach((docSnap) => {
+      const c = docSnap.data();
+      const item = document.createElement("div");
+      item.className = "comment-item";
+      const authorEl = document.createElement("strong");
+      authorEl.textContent = (c.author || "قارئ") + ": ";
+      const textEl = document.createElement("span");
+      textEl.textContent = c.text;
+      item.append(authorEl, textEl);
+      commentsListDiv.appendChild(item);
+    });
+  } catch (err) {
+    console.warn("لم يتم تحميل التعليقات:", err.message);
+  }
+}
+
+document.getElementById("add-comment-btn")?.addEventListener("click", async () => {
+  if (!activeNovel) return;
+  const input = document.getElementById("comment-text");
+  const text = input.value.trim();
+  if (!text) return;
+
+  const commenterName =
+    auth.currentUser?.displayName || auth.currentUser?.email || "زائر";
+
+  try {
+    await addDoc(collection(db, "comments"), {
+      novelId: String(activeNovel.id),
+      author: commenterName,
+      text,
+      createdAt: Date.now()
+    });
+    input.value = "";
+    await loadComments(activeNovel.id);
+  } catch (err) {
+    console.error("خطأ في إضافة التعليق:", err);
+  }
+});
+
+loadAllNovels();

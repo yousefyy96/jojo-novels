@@ -7,6 +7,36 @@
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+
+   <!-- شريط الحساب وتسجيل الدخول -->
+<header class="top-bar">
+  <div id="auth-box">
+    <input type="text" id="author-name" placeholder="اسمك (للحساب الجديد)">
+    <input type="email" id="auth-email" placeholder="البريد الإلكتروني">
+    <input type="password" id="auth-password" placeholder="كلمة المرور (6 أحرف فأكثر)">
+    <button type="button" id="signup-btn">إنشاء حساب</button>
+    <button type="button" id="login-btn">تسجيل دخول</button>
+  </div>
+
+  <div id="user-box" style="display: none;">
+    <span id="current-user-label"></span>
+    <button type="button" id="logout-btn">تسجيل خروج</button>
+  </div>
+
+  <p id="auth-message"></p>
+</header>
+
+<!-- نموذج نشر رواية أو منشور جديد (يظهر بعد تسجيل الدخول) -->
+<section id="create-post-box" style="display: none;">
+  <h3>نشر رواية أو منشور جديد</h3>
+  <input type="text" id="post-title" placeholder="عنوان الرواية أو المنشور">
+  <input type="text" id="post-cover" placeholder="مسار أو رابط صورة الغلاف (اختياري)">
+  <textarea id="post-content" rows="5" placeholder="اكتب هنا الرواية أو الفصل أو المنشور..."></textarea>
+  <button type="button" id="publish-post-btn">نشر الآن</button>
+  <p id="publish-message"></p>
+</section>
+
+
 <!-- <القسم الأول : الصفحه الرئيسيه التي تعرض قائمه الروايات -->
  <div id="home-view">
    <h1>Jojo novels</h1>
@@ -27,6 +57,19 @@
     <p id="novel-author" class="author-name"></p>
     <hr>
     <p id="novel-content"></p>
+
+    <div class="actions-bar">
+  <button type="button" id="like-btn">❤️ إعجاب (<span id="likes-count">0</span>)</button>
+  <button type="button" id="share-btn">🔗 مشاركة</button>
+  <span id="share-status"></span>
+</div>
+
+<div class="comments-box">
+  <h4>التعليقات</h4>
+  <div id="comments-list"></div>
+  <input type="text" id="comment-text" placeholder="اكتب تعليقك هنا...">
+  <button type="button" id="add-comment-btn">إرسال التعليق</button>
+</div>
 </div>
 
 <script src="scripts.js"></script>
