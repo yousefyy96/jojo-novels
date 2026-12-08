@@ -3,78 +3,145 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Jojo novels - مكتبة الروايات</title>
+  <title>Jojo Novels | منصة الروايات والقراءة</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <header class="top-bar">
-    <div class="brand-row">
-      <h1>Jojo novels</h1>
-      <p class="subtitle">منصة قراءة ونشر الروايات والمنشورات</p>
+
+  <!-- شريط التنقل العلوي الاحترافي -->
+  <nav class="navbar">
+    <div class="nav-container">
+      <div class="logo" onclick="showTab('home')">
+        <span class="logo-icon">📖</span>
+        <span>Jojo Novels</span>
+      </div>
+
+      <div class="nav-links">
+        <button type="button" class="nav-btn active" id="tab-home-btn" onclick="showTab('home')">المكتبة</button>
+        <button type="button" class="nav-btn" id="tab-write-btn" onclick="showTab('write')" style="display: none;">✍️ انشر رواية</button>
+        <button type="button" class="nav-btn" id="tab-profile-btn" onclick="showTab('profile')" style="display: none;">👤 حسابي</button>
+      </div>
+
+      <div class="nav-auth">
+        <button type="button" id="open-auth-modal-btn" class="primary-btn">تسجيل الدخول</button>
+        <div id="nav-user-info" style="display: none;">
+          <span id="nav-username" class="user-badge"></span>
+          <button type="button" id="logout-btn" class="ghost-btn">خروج</button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- القسم الأول: الصفحة الرئيسية (المكتبة فقط بدون زحمة) -->
+  <main id="home-view" class="container">
+    <section class="hero-banner">
+      <h1>اكتشف عوالم جديدة بين السطور</h1>
+      <p>اقرأ أروع الروايات العربية أو شارك قصتك الخاصة مع مجتمع القراء</p>
+      <div class="search-box">
+        <input type="text" id="search-input" placeholder="ابحث باسم الرواية أو المؤلف...">
+      </div>
+    </section>
+
+    <div class="section-header">
+      <h2>أحدث الروايات والفصول</h2>
+      <span id="novels-count" class="count-badge"></span>
     </div>
 
-    <div id="auth-box" class="auth-box">
-      <input type="text" id="author-name" placeholder="اسمك (للحساب الجديد)">
-      <input type="email" id="auth-email" placeholder="البريد الإلكتروني">
-      <input type="password" id="auth-password" placeholder="كلمة المرور (6 أحرف+)">
-      <button type="button" id="signup-btn">إنشاء حساب</button>
-      <button type="button" id="login-btn" class="secondary-btn">تسجيل دخول</button>
-    </div>
-
-    <div id="user-box" class="user-box" style="display: none;">
-      <span id="current-user-label"></span>
-      <button type="button" id="logout-btn" class="danger-btn">تسجيل خروج</button>
-    </div>
-
-    <p id="auth-message" class="status-msg"></p>
-  </header>
-
-  <section id="create-post-box" class="publish-box" style="display: none;">
-    <h2>انشر رواية أو منشور جديد</h2>
-    <input type="text" id="post-title" placeholder="عنوان الرواية أو المنشور">
-    <input type="text" id="post-cover" placeholder="رابط أو مسار صورة الغلاف (اختياري)">
-    <textarea id="post-content" rows="6" placeholder="اكتب هنا الرواية أو الفصل أو المنشور..."></textarea>
-    <button type="button" id="publish-post-btn">نشر الآن</button>
-    <p id="publish-message" class="status-msg"></p>
-  </section>
-
-  <!-- القسم الأول: الصفحة الرئيسية -->
-  <main id="home-view">
     <div class="novels-grid" id="novel-list"></div>
   </main>
 
-  <!-- القسم الثاني: صفحة القراءة والتفاعل -->
-  <section id="reader-view" style="display: none;">
-    <button type="button" class="back-btn" onclick="goBack()">العودة للمكتبة</button>
+  <!-- القسم الثاني: صفحة كتابة ونشر رواية (مخفية حتى يتم اختيارها) -->
+  <section id="write-view" class="container" style="display: none;">
+    <div class="card-panel">
+      <h2>✍️ نشر رواية أو فصل جديد</h2>
+      <p class="muted-text">شارك إبداعك مع القراء، وسيظهر عملك في المكتبة فوراً.</p>
 
-    <div class="reader-header">
-      <img id="reader-cover" class="reader-cover" src="" alt="غلاف الرواية">
-      <div>
-        <h2 id="novel-title"></h2>
-        <p id="novel-author" class="author-name"></p>
+      <label>عنوان الرواية أو الفصل</label>
+      <input type="text" id="post-title" placeholder="مثال: الفصل الأول - ظل المدينة">
+
+      <label>رابط صورة الغلاف (اختياري)</label>
+      <input type="text" id="post-cover" placeholder="اتركه فارغاً لاستخدام غلاف افتراضي أنيق">
+
+      <label>نص الرواية أو المنشور</label>
+      <textarea id="post-content" rows="10" placeholder="ابدأ الكتابة هنا..."></textarea>
+
+      <div class="form-actions">
+        <button type="button" id="publish-post-btn" class="primary-btn">نشر الآن</button>
+        <button type="button" class="ghost-btn" onclick="showTab('home')">إلغاء</button>
       </div>
-    </div>
-
-    <hr>
-    <p id="novel-content"></p>
-
-    <div class="actions-bar">
-      <button type="button" id="like-btn" class="like-btn">
-        ❤️ إعجاب (<span id="likes-count">0</span>)
-      </button>
-      <button type="button" id="share-btn" class="secondary-btn">🔗 مشاركة</button>
-      <span id="share-status" class="status-msg"></span>
-    </div>
-
-    <div class="comments-box">
-      <h3>التعليقات</h3>
-      <div id="comments-list"></div>
-      <div class="comment-form">
-        <input type="text" id="comment-text" placeholder="اكتب تعليقك هنا...">
-        <button type="button" id="add-comment-btn">إرسال</button>
-      </div>
+      <p id="publish-message" class="status-msg"></p>
     </div>
   </section>
+
+  <!-- القسم الثالث: صفحة حسابي وأعمالي -->
+  <section id="profile-view" class="container" style="display: none;">
+    <div class="card-panel">
+      <h2>👤 الملف الشخصي</h2>
+      <p id="profile-details" class="muted-text"></p>
+      <hr>
+      <h3>رواياتي المنشورة</h3>
+      <div id="my-novels-list" class="novels-grid"></div>
+    </div>
+  </section>
+
+  <!-- القسم الرابع: صفحة القراءة والتفاعل -->
+  <section id="reader-view" class="container" style="display: none;">
+    <div class="reader-toolbar">
+      <button type="button" class="ghost-btn" onclick="showTab('home')">← العودة للمكتبة</button>
+      <div class="reader-controls">
+        <button type="button" class="icon-btn" onclick="changeFontSize(-2)" title="تصغير الخط">A-</button>
+        <button type="button" class="icon-btn" onclick="changeFontSize(2)" title="تكبير الخط">A+</button>
+        <button type="button" class="icon-btn" onclick="toggleDarkReader()" title="وضع القراءة الليلي">🌙</button>
+      </div>
+    </div>
+
+    <article class="reader-paper" id="reader-paper">
+      <div class="reader-header">
+        <img id="reader-cover" class="reader-cover" src="" alt="غلاف الرواية">
+        <div class="reader-meta">
+          <h1 id="novel-title"></h1>
+          <p id="novel-author" class="author-name"></p>
+        </div>
+      </div>
+
+      <hr>
+      <div id="novel-content" class="novel-body"></div>
+
+      <div class="actions-bar">
+        <button type="button" id="like-btn" class="like-btn">❤️ إعجاب (<span id="likes-count">0</span>)</button>
+        <button type="button" id="share-btn" class="ghost-btn">🔗 مشاركة</button>
+        <span id="share-status" class="status-msg"></span>
+      </div>
+
+      <div class="comments-box">
+        <h3>💬 التعليقات</h3>
+        <div id="comments-list"></div>
+        <div class="comment-form">
+          <input type="text" id="comment-text" placeholder="أضف تعليقك أو رأيك في الفصل...">
+          <button type="button" id="add-comment-btn" class="primary-btn">إرسال</button>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <!-- نافذة منبثقة لتسجيل الدخول وإنشاء الحساب -->
+  <div id="auth-modal" class="modal-overlay" style="display: none;">
+    <div class="modal-card">
+      <button type="button" class="close-modal" id="close-auth-modal">✕</button>
+      <h2>مرحباً بك في Jojo Novels</h2>
+      <p class="muted-text">سجّل دخولك أو أنشئ حساباً جديداً للنشر والتفاعل</p>
+
+      <input type="text" id="author-name" placeholder="اسم الكاتب / القارئ (للحساب الجديد)">
+      <input type="email" id="auth-email" placeholder="البريد الإلكتروني">
+      <input type="password" id="auth-password" placeholder="كلمة المرور (6 أحرف فأكثر)">
+
+      <div class="modal-actions">
+        <button type="button" id="login-btn" class="primary-btn">تسجيل دخول</button>
+        <button type="button" id="signup-btn" class="secondary-btn">إنشاء حساب جديد</button>
+      </div>
+      <p id="auth-message" class="status-msg"></p>
+    </div>
+  </div>
 
   <script type="module" src="scripts.js"></script>
 </body>
