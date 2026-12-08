@@ -929,20 +929,6 @@ function generateLocalArtCover(title = "رواية") {
   return canvas.toDataURL("image/png");
 }
 
-const BLOCKED_WORDS = [
-  "شرموط", "قحب", "خول", "عرص", "متناك", "منيك", "كس", "طيز", "زب",
-  "ابن الكلب", "ابن الوسخه", "يلعن", "fuck", "shit", "bitch", "asshole", "dick"
-];
-
-function containsProfanity(text) {
-  const normalized = String(text || "")
-    .toLowerCase()
-    .replace(/[\u064B-\u065F\u0670]/g, "")
-    .replace(/[^\u0600-\u06FFa-z0-9\s]/g, " ");
-
-  return BLOCKED_WORDS.some((word) => normalized.includes(word.toLowerCase()));
-}
-
 let allNovels = [...baseNovels];
 let activeNovel = null;
 let currentFontSize = 19;
@@ -1054,8 +1040,8 @@ const promoScenes = [
     desc: "اعمل حساب سريع، اكتب فصلك الجديد، ولّد غلاف بالذكاء الاصطناعي حسب رغبتك أو تلقائياً."
   },
   {
-    title: "بيئة آمنة ومراقبة تلقائية للكلام الخارج",
-    desc: "أي كلام خارج أو ألفاظ مسيئة يتم كشفها ومنع نشرها تلقائياً للحفاظ على ذوق القراء."
+    title: "نشر سريع ومباشر للقراء",
+    desc: "اكتب فصلك وأضف صورته أو غلافه وانشره بضغطة واحدة ليصل لقراء المنصة."
   },
   {
     title: "انشرها على فيسبوك وابعثها لكل الناس",
@@ -1157,11 +1143,6 @@ document.getElementById("signup-btn")?.addEventListener("click", async () => {
   const email = document.getElementById("auth-email").value.trim();
   const password = document.getElementById("auth-password").value;
 
-  if (containsProfanity(name)) {
-    authMessage.textContent = "يرجى اختيار اسم لائق بدون أي كلام خارج.";
-    return;
-  }
-
   if (!email || password.length < 6) {
     authMessage.textContent = "أدخل بريدًا إلكترونيًا صحيحًا وكلمة مرور 6 أحرف فأكثر.";
     return;
@@ -1239,17 +1220,10 @@ document.getElementById("publish-post-btn")?.addEventListener("click", async () 
 
   const title = document.getElementById("post-title").value.trim();
   const coverInput = document.getElementById("post-cover").value.trim();
-  const customPrompt = document.getElementById("ai-cover-prompt")?.value.trim() || "";
   const content = document.getElementById("post-content").value.trim();
 
   if (!title || !content) {
     publishMessage.textContent = "اكتب العنوان ونص الرواية قبل النشر.";
-    return;
-  }
-
-  if (containsProfanity(title) || containsProfanity(content) || containsProfanity(customPrompt)) {
-    publishMessage.textContent = "تم رصد كلام خارج! لن يتم نشر المحتوى حتى يتم حذفه وتعديله.";
-    showToast("تم منع النشر بسبب وجود كلام خارج");
     return;
   }
 
@@ -1296,8 +1270,7 @@ async function loadAllNovels() {
         cover: "images/cover1.png",
         ...d.data(),
         isCloud: true
-      }))
-      .filter((n) => !containsProfanity(n.title) && !containsProfanity(n.content));
+      }));
     cloudNovels.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   } catch (err) {
     console.warn("Firestore:", err.message);
@@ -1539,13 +1512,7 @@ async function loadComments(novelId) {
 
     const items = snap.docs
       .map((d) => ({ id: d.id, ...d.data() }))
-      .filter((c) => !containsProfanity(c.text))
       .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
-
-    if (!items.length) {
-      listDiv.innerHTML = "<p class='muted-text'>لا توجد تعليقات بعد. كن أول من يعلق!</p>";
-      return;
-    }
 
     items.forEach((c) => {
       const item = document.createElement("div");
@@ -1579,6 +1546,11 @@ async function loadComments(novelId) {
   } catch (_) {}
 }
 
+document.getElementById("add-comment-btn")?.addEventListener("click", async () => {
+  if (!activeNovel) return;
+  const input = document.getElementById("comment-text");
+  const text = input.value.trim();
+  if (!text) return;
 
   const commenterName = auth.currentUser?.displayName || auth.currentUser?.email || "زائر";
   try {
