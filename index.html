@@ -239,4 +239,20 @@
     <div class="modal-card">
       <button type="button" class="close-modal" id="close-auth-modal" aria-label="إغلاق">✕</button>
       <h2>مرحباً بك في Jojo Novels</h2>
-      <p class="muted-text
+     <p class="muted-text">سجّل دخولك أو أنشئ حساباً جديداً لنشر رواياتك والتفاعل مع القراء.</p>
+      <input type="text" id="author-name" placeholder="اسم الكاتب (يظهر على رواياتك)">
+      <input type="email" id="auth-email" placeholder="البريد الإلكتروني">
+      <input type="password" id="auth-password" placeholder="كلمة المرور (6 أحرف على الأقل)">
+      <div class="modal-actions">
+        <button type="button" id="login-btn" class="primary-btn">تسجيل الدخول</button>
+        <button type="button" id="signup-btn" class="secondary-btn">حساب جديد</button>
+      </div>
+      <p id="auth-message" class="status-msg error-text"></p>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script type="module" src="scripts.js"></script>
+</body>
+</html>
